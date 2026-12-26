@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+    <!-- Microsoft.IdentityModel.Tokens pulls Bcl.Cryptography 10.0.2 (CVE-2026-128145); pin the patched release. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <ProjectReference Include="../Classight.Platform/Classight.Platform.csproj" />
+    <ProjectReference Include="../Classight.Contracts/Classight.Contracts.csproj" />
+  </ItemGroup>
+</Project>

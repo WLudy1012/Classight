@@ -1,0 +1,64 @@
+.tabs {
+  display: flex;
+  gap: var(--s-2);
+  align-items: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--section-gap);
+}
+.tabs .ui-action[role="tab"] {
+  position: relative;
+  flex: none;
+  border-radius: var(--control-radius) var(--control-radius) 0 0;
+  border: 0;
+  height: 44px;
+  padding-inline: var(--s-3);
+  color: var(--fg-300);
+}
+.tabs .ui-action[aria-selected="true"] { color: var(--accent); font-weight: 600; }
+.tabs .ui-action[aria-selected="true"]::after { content: ''; position: absolute; inset: auto var(--s-2) 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
+.tabs .ui-action[aria-selected="true"] .tabs__count { color: inherit; background: var(--td-brand-color-light); }
+.tabs__count { padding-inline: 6px; border-radius: 8px; color: var(--fg-300); background: var(--bg-850); font-size: var(--text-xs); }
+.tabs button.ui-action:focus-visible { outline-offset: -3px; }
+.tabpanel { min-width: 0; }
+.tabpanel:focus-visible { outline-offset: 3px; }
+@media (max-width: 640px) {
+  .tabs { gap: var(--s-1); }
+  .tabs .ui-action[role="tab"] { padding-inline: var(--s-2); }
+}
+
+.progress { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.progress > .t-progress, .progress__pending { flex: 1; min-width: 0; }
+.progress .num { font-size: 12px; color: var(--td-text-color-secondary); }
+.progress__pending { height: 5px; overflow: hidden; border-radius: 3px; background: var(--td-bg-color-component); }
+.progress__pending::before { content: ''; display: block; width: 36%; height: 100%; background: var(--td-brand-color); animation: progress-slide 1.3s ease-in-out infinite; }
+@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
+
+.dropzone-wrap, .dropzone__text { display: grid; min-width: 0; overflow-wrap: anywhere; gap: 4px; }
+.dropzone { display: flex; align-items: center; gap: var(--s-3); padding: var(--surface-inset); border: 1px dashed var(--td-border-level-2-color); border-radius: var(--td-radius-medium); background: var(--td-bg-color-secondarycontainer); cursor: pointer; }
+.dropzone > svg { color: var(--td-brand-color); flex: none; }
+.dropzone[data-compact] { padding: 12px 16px; }
+.dropzone[data-over], .dropzone:hover:not([aria-disabled="true"]), .dropzone:focus-visible { border-color: var(--td-brand-color); background: var(--td-brand-color-light); }
+.dropzone[data-invalid] { border-color: var(--td-error-color); }
+.dropzone[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.dropzone__title { color: var(--td-text-color-primary); font-weight: 500; }
+.dropzone__hint { color: var(--td-text-color-secondary); font-size: 12px; }
+.stepper__btn { padding: 0; border: 0; font: inherit; color: inherit; background: transparent; text-align: start; cursor: pointer; }
+.stepper__btn:not(:disabled):hover, .stepper__btn[aria-current="step"] { color: var(--td-brand-color); }
+.stepper__btn:disabled { cursor: not-allowed; color: var(--td-text-color-disabled); }
+.stepper__track { display: flex; padding: 0; margin: 0; list-style: none; isolation: isolate; }
+.stepper__track li { flex: 1; position: relative; min-width: 0; }
+.stepper__track li:not(:last-child)::before { content: ''; background: var(--line-strong); height: 1px; width: 100%; left: 50%; top: 50%; position: absolute; z-index: -1; }
+.stepper__track [data-state="done"]:not(:last-child)::before { background: var(--accent); }
+.stepper__track button { width: 100%; display: grid; place-items: center; height: 40px; border: 0; background: transparent; padding: 0; cursor: pointer; }
+.stepper__track button:disabled { cursor: default; }
+.stepper__dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 500; font-size: var(--text-sm); color: var(--fg-500); background: var(--bg-950); border: 1px solid var(--line-strong); }
+.stepper__track [data-state="done"] .stepper__dot, .stepper__track button:enabled:hover .stepper__dot { color: var(--accent); border-color: var(--accent); }
+.stepper__track button[aria-current="step"] .stepper__dot { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.stepper__track [data-state="error"] .stepper__dot { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+@media (prefers-reduced-motion: reduce) {
+  .progress__pending::before { animation: none; }
+}

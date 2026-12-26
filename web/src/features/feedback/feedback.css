@@ -1,0 +1,35 @@
+.feedback { width: 100%; }
+.feedback__back { margin-bottom: var(--s-3); }
+.feedback__filters { display: flex; flex-wrap: wrap; gap: var(--s-4); margin-bottom: var(--section-gap); }
+.feedback__filters .field { flex: 0 1 11rem; }
+.feedback__list, .feedback__replies ul { list-style: none; margin: 0; padding: 0; }
+.feedback__list { border-top: 1px solid var(--line); }
+.feedback__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto) auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.feedback__row:hover { background: var(--bg-900); }
+.feedback__row:focus-visible { position: relative; }
+.feedback__row-title { display: grid; gap: var(--s-1); min-width: 0; overflow-wrap: anywhere; }
+.feedback__row-title span, .feedback__list-date, .feedback__meta, .feedback__replies time { font-size: var(--text-sm); }
+.feedback__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); max-width: 44rem; }
+.feedback__form > button { justify-self: start; }
+.feedback__meta { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-bottom: var(--section-gap); }
+.feedback__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.feedback__content { padding: var(--surface-inset); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-900); }
+.feedback__replies, .feedback__response { margin-top: var(--section-gap); }
+.feedback__replies .page__h { margin-bottom: var(--s-3); }
+.feedback__replies li { padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+.feedback__replies li header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-2); }
+.feedback__response { padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.feedback__conflict { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+@media (max-width: 560px) {
+  .feedback__filters .field { flex: 1 1 8rem; }
+  .feedback__row { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: var(--s-1); }
+  .feedback__list-date { grid-column: 1; grid-row: 2; }
+}

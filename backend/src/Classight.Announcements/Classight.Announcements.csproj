@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Classight.Platform/Classight.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ClassightPluginProject)' == 'Classight.Announcements' and '$(ClassightPluginClient)' != ''">
+    <EmbeddedResource Include="$(ClassightPluginClient)" LogicalName="Classight.PluginUi.client.js" />
+  </ItemGroup>
+</Project>

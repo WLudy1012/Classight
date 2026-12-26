@@ -1,0 +1,40 @@
+# electron-builder configuration — Windows x64 MSI installer (primary desktop distribution).
+# Portable zip (scripts/build.cjs + @electron/packager) remains available as `npm run build:portable`.
+appId: top.hzqj2701.classight
+productName: Classight
+copyright: Copyright © 2026 Classight
+
+directories:
+  output: ../../dist/apps/desktop
+  buildResources: assets
+
+files:
+  - main.js
+  - offline.html
+  - package.json
+  - assets/**/*
+
+asar: true
+electronLanguages:
+  - zh-CN
+  - en-US
+
+win:
+  icon: assets/icon.ico
+  target:
+    - target: msi
+      arch:
+        - x64
+  artifactName: Classight-${version}-x64.${ext}
+
+msi:
+  # Traditional wizard (Next / Install directory / Finish), per-user install (no admin needed).
+  oneClick: false
+  perMachine: false
+  # Stable across all versions — do NOT change after the first release (needed for upgrades).
+  upgradeCode: "{8E42D4E0-5C3D-4E1A-9F6B-2A7C9D5E1B34}"
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Classight
+  runAfterFinish: true
+  warningsAsErrors: false

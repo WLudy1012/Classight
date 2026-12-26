@@ -1,0 +1,9 @@
+.role-summary { margin-block: var(--s-4); }
+.role-summary-group { padding-block: var(--s-3); border-top: 1px solid var(--line); }
+.role-summary-group h3, .role-permissions legend { font-size: var(--text-md); font-weight: 600; }
+.role-summary-group ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 220px),1fr)); gap: var(--s-3); }
+.role-summary-group li, .role-permission-label { display: grid; gap: var(--s-1); overflow-wrap: anywhere; }
+.role-summary-group code, .role-permission-label small { font-size: var(--text-xs); color: var(--fg-500); }
+.role-permissions { min-inline-size: 0; margin: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); }
+.role-permissions .perm-list { grid-template-columns: repeat(auto-fit,minmax(min(100%, 200px),1fr)); padding-top: var(--s-2); }
+.rolelist > input { margin-bottom: var(--s-2); }

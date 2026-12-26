@@ -1,0 +1,42 @@
+.chess-skin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
+  padding-block: 4px;
+  color: var(--fg-100);
+}
+.chess-skin-preview, .chess-skin-controls { display: grid; gap: var(--panel-gap); min-width: 0; }
+.chess-skin-frame { padding: 5px; border-radius: var(--r-md); background: var(--bg-700); overflow: hidden; }
+.chess-skin-frame > div { border-radius: 5px; overflow: hidden; }
+.chess-skin p { margin: 0; font-size: var(--text-xs); line-height: 1.5; color: var(--fg-300); }
+.chess-skin-actions, .chess-skin-colors, .chess-skin-colors label, .chess-skin-opacity { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chess-skin-colors { column-gap: 18px; }
+.chess-skin-colors label, .chess-skin-opacity { font-size: var(--text-sm); cursor: pointer; }
+.chess-skin-colors input {
+  padding: 2px; width: 35px; height: 30px;
+  background: var(--bg-950); border: 1px solid var(--line); border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.chess-skin-colors input::-webkit-color-swatch-wrapper { padding: 0; }
+.chess-skin-colors input::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.chess-skin-opacity input { flex: 1; min-width: 56px; accent-color: var(--accent); }
+.chess-skin-opacity span { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
+.chess-skin-pieces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.chess-skin-pieces button {
+  position: relative; display: grid; place-items: center; aspect-ratio: 1;
+  width: 100%; padding: 6%; background: var(--bg-850); border-radius: var(--r-sm);
+  border: 2px solid transparent; cursor: pointer;
+}
+.chess-skin-pieces button:hover { background: var(--bg-800); }
+.chess-skin-pieces button[aria-pressed=true] { border-color: var(--accent); background: var(--td-brand-color-light); }
+.chess-skin-pieces button[data-custom=true]::after {
+  content: ''; position: absolute; inset: 3px 3px auto auto;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+}
+.chess-skin-reset { margin-inline-end: auto; }
+@media (max-width: 720px) {
+  .chess-skin { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .chess-skin-preview { gap: 10px; }
+  .chess-skin-frame { width: min(100%, 280px); margin-inline: auto; }
+}
