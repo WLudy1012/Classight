@@ -103,7 +103,29 @@ export interface ImportResult { imported: number; skipped: number; games: Import
 export interface CreateOptions { initialSeconds?: number; incrementSeconds?: number; rated?: boolean }
 export interface BotOptions {
   engine: string | null
-  levels: { level: number; skill: number; depth: number; moveTimeMs: number; available: boolean }[]
+  levels: { level: number; skill: number; depth: number; moveTimeMs: number; available: boolean; engine?: string | null }[]
+}
+export interface AnalysisLine {
+  rank: number
+  uci: string
+  pv: string[]
+  cpWhite: number | null
+  mateWhite: number | null
+  depth: number
+}
+export interface AnalysisResult {
+  engine: string
+  fen: string
+  depth: number
+  multiPv: number
+  terminal: 'checkmate' | 'stalemate' | null
+  cpWhite: number | null
+  mateWhite: number | null
+  bestMove: string | null
+  lines: AnalysisLine[]
+  nodes: number
+  nps: number
+  timeMs: number
 }
 
 const base = '/plugins/chess/api'
@@ -118,6 +140,8 @@ export const chess = {
   create: (options: CreateOptions = {}) => post<Game>(path, undefined, { query: { initialSeconds: options.initialSeconds, incrementSeconds: options.incrementSeconds, rated: options.rated } }),
   createBot: (level: number, side: Side) => post<Game>(`${path}/bot`, { level, side }),
   botOptions: (signal: AbortSignal) => get<BotOptions>(`${path}/bot/options`, undefined, signal),
+  analyze: (fen: string, options: { depth?: number; multiPv?: number } = {}, signal?: AbortSignal) =>
+    post<AnalysisResult>(`${base}/analysis`, { fen, depth: options.depth, multiPv: options.multiPv }, { signal }),
   join: (id: string) => post<Game>(`${path}/${id}/join`),
   watch: (id: string, after: number | undefined, signal: AbortSignal) => get<Game>(`${path}/${id}`, { after }, signal),
   play: (id: string, revision: number, move: string) => post<Game>(`${path}/${id}/move`, { revision, move }),

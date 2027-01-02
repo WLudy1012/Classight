@@ -11,6 +11,7 @@ import { Board } from './Board'
 import { AppearanceButton } from './AppearanceButton'
 import { ImportPanel } from './ImportPanel'
 import { ReviewPanel } from './ReviewPanel'
+import { AnalysisPanel } from './AnalysisPanel'
 import { replay } from './rules'
 import { useWords, type Words } from './words'
 import './chess.css'
@@ -43,7 +44,7 @@ function formatClock(ms: number) {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-type HubView = 'lobby' | 'import' | 'review'
+type HubView = 'lobby' | 'analysis' | 'import' | 'review'
 
 export default function ChessPage() {
   const userId = useAuth(s => s.user?.id)
@@ -53,7 +54,7 @@ export default function ChessPage() {
   const id = search.get('game')
   useDocumentTitle(w.title)
   const requested = search.get('view')
-  const view: HubView = requested === 'import' ? 'import' : requested === 'review' && canReview ? 'review' : 'lobby'
+  const view: HubView = requested === 'analysis' ? 'analysis' : requested === 'import' ? 'import' : requested === 'review' && canReview ? 'review' : 'lobby'
 
   function go(next: { id?: string; view?: HubView }) {
     const params = new URLSearchParams(search)
@@ -68,6 +69,7 @@ export default function ChessPage() {
 
   const tabs: { id: HubView; label: string }[] = [
     { id: 'lobby', label: w.tabs.lobby },
+    { id: 'analysis', label: w.tabs.analysis },
     { id: 'import', label: w.tabs.import },
     ...(canReview ? [{ id: 'review' as const, label: w.tabs.review }] : []),
   ]
@@ -75,7 +77,7 @@ export default function ChessPage() {
     <header className="chess-top">
       <div className="chess-top__title">
         <h1 className="page__title">{w.title}</h1>
-        <p className="muted">{view === 'lobby' ? w.lobbySubtitle : view === 'import' ? w.importHelp : w.reviewHelp}</p>
+        <p className="muted">{view === 'lobby' ? w.lobbySubtitle : view === 'analysis' ? w.analysisHelp : view === 'import' ? w.importHelp : w.reviewHelp}</p>
       </div>
       <div className="chess-toolbar">
         <nav className="chess-tabs" aria-label={w.tabs.label}>
@@ -84,7 +86,8 @@ export default function ChessPage() {
         <AppearanceButton w={w} />
       </div>
     </header>
-    {view === 'import' ? <ImportPanel me={userId} w={w} />
+    {view === 'analysis' ? <AnalysisPanel me={userId} w={w} />
+      : view === 'import' ? <ImportPanel me={userId} w={w} />
       : view === 'review' ? <div className="chess-review-page"><ReviewPanel me={userId} w={w} /></div>
         : <Lobby me={userId} onOpen={gameId => go({ id: gameId })} w={w} />}
     <a className="chess-notices" href="/api/v1/plugins/chess/ui/notices.txt" target="_blank" rel="noreferrer">{w.notices}</a>
@@ -157,7 +160,7 @@ function Lobby({ me, onOpen, w }: { me?: string; onOpen: (id: string) => void; w
                 </div>
                 <Button variant="secondary" loading={botAction.isPending} disabled={!choice || action.isPending} onClick={() => choice && botAction.mutate(choice.level)}>{w.aiStart}</Button>
               </div>
-              {choice && <p className="muted small num">{bots.data?.engine} · Skill {choice.skill} · {w.depth} {choice.depth} · {choice.moveTimeMs} ms</p>}
+              {choice && <p className="muted small num">{choice.engine ?? bots.data?.engine} · Skill {choice.skill} · {w.depth} {choice.depth} · {choice.moveTimeMs} ms</p>}
               {bots.isError ? <p role="alert">{message(bots.error)} <Button size="sm" onClick={() => void bots.refetch()}>{w.retry}</Button></p>
                 : bots.data && (!choice || levels.some(item => !item.available)) && <p className="muted small">{choice ? w.aiPartial : w.aiUnavailable}</p>}
             </div>

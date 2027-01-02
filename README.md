@@ -60,11 +60,11 @@ dotnet test Classight.slnx
 在仓库根目录用 PowerShell 7 分别构建主程序和独立插件。脚本会使用 pnpm 安装前端依赖。
 
 ```powershell
-./scripts/Build-Release.ps1 -Version 3.0.9
-./scripts/Build-Plugins.ps1 -Version 3.0.9
+./scripts/Build-Release.ps1 -Version 3.2.0
+./scripts/Build-Plugins.ps1 -Version 3.2.0
 ```
 
-主程序输出至 `dist/releases/v3.0.9/`，插件输出至 `dist/plugins/v3.0.9/`。参照[部署与升级](docs/releases.md)完成安装。需要八档人机对战和赛后复盘时，请单独[配置两个棋类引擎](docs/chess-plugin.md#配置-lichess-八档棋力)。
+主程序输出至 `dist/releases/v3.2.0/`，插件输出至 `dist/plugins/v3.2.0/`。参照[部署与升级](docs/releases.md)完成安装。需要 1–9 级人机对战、Stockfish 19 棋局分析与赛后复盘时，请单独[配置棋类引擎](docs/chess-plugin.md)。
 
 ## 文档
 
@@ -72,7 +72,7 @@ dotnet test Classight.slnx
 - [班级中心插件](docs/class-center-plugins.md)与[成员权限验证插件](docs/member-permission-plugin.md)
 - [DLL 插件开发与热重载](docs/dll-plugins.md)，含独立网页示例
 - [课程表插件](docs/timetable-plugin.md)
-- [国际象棋插件](docs/chess-plugin.md)（棋力、大厅、反作弊与对局导入）
+- [国际象棋插件](docs/chess-plugin.md)（1–9 级 AI、Stockfish 19 分析、棋力、大厅、反作弊与对局导入）
 - [CDN 与缓存（阿里云 ESA）](docs/cdn-cache.md)
 - [原生客户端（Android WebView 套壳 + Electron 桌面端）](docs/mobile-desktop-apps.md)
 - [YARP 前端反向代理](docs/reverse-proxy.md)

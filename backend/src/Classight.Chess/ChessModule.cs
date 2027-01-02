@@ -13,7 +13,7 @@ namespace Classight.Chess;
 public sealed class ChessModule : IPluginModule
 {
     public string Name => "Chess";
-    public PluginManifest Manifest => new("chess", "国际象棋", "与班级成员实时对弈，含人机对战、棋力、计时大厅、反作弊复核与外部对局导入", "1.4.0", WorkspacePath: "chess", Permission: "chess.play", Icon: "grid");
+    public PluginManifest Manifest => new("chess", "国际象棋", "与班级成员实时对弈，含人机对战（1–9 级）、棋力、计时大厅、Stockfish 19 棋局分析、反作弊复核与外部对局导入", "1.5.0", WorkspacePath: "chess", Permission: "chess.play", Icon: "grid");
     public IEnumerable<PermissionDefinition> DeclarePermissions() => [
         new("chess.play", Name, "创建和加入国际象棋对局，导入对局数据"),
         new("chess.review", Name, "复核已结束棋局的公平竞赛数据")
@@ -27,6 +27,7 @@ public sealed class ChessModule : IPluginModule
         services.AddSingleton<FairPlayReview>();
         services.AddSingleton<ChessFetcher>();
         services.AddSingleton<ChessBot>();
+        services.AddSingleton<ChessAnalysis>();
         services.AddScoped<ChessService>();
         services.AddScoped<ChessImportService>();
     }
@@ -47,6 +48,13 @@ public sealed class ChessModule : IPluginModule
         games.MapPost("", (int? initialSeconds, int? incrementSeconds, bool? rated, [FromServices] ChessService svc, CancellationToken ct) => svc.Create(new CreateGameRequest(initialSeconds, incrementSeconds, rated), ct));
         games.MapGet("/bot/options", ([FromServices] ChessBot bot, CancellationToken ct) => bot.Options(ct));
         games.MapPost("/bot", ([FromBody] BotGameRequest input, [FromServices] ChessService svc, CancellationToken ct) => svc.CreateBot(input, ct));
+        routes.MapPost("/analysis", async ([FromBody] AnalysisRequest input, [FromServices] ChessAnalysis analysis,
+            [FromServices] ICurrentUser current, [FromServices] IRateLimitStore limits, CancellationToken ct) =>
+        {
+            if (!await limits.Take("chess.analysis:" + (current.Id ?? Guid.Empty), 90, TimeSpan.FromMinutes(1), ct))
+                throw new ApiException(429, "rate.limited", "分析请求过于频繁，请稍后重试");
+            return await analysis.Analyze(input, ct);
+        });
         games.MapGet("/rating", ([FromServices] ChessService svc, CancellationToken ct) => svc.MyRating(ct));
         games.MapGet("/leaderboard", ([FromServices] ChessService svc, CancellationToken ct) => svc.Leaderboard(ct));
         games.MapGet("/reviews", ([FromServices] ChessDatabase db, [FromServices] FairPlayReview review, CancellationToken ct) => review.Catalog(db, ct))

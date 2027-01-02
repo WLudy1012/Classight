@@ -169,8 +169,9 @@ curl -H "Authorization: Bearer $CLASSIGHT_TOKEN" "$CLASSIGHT_ORIGIN/api/v1/me/pr
 | POST `/admin/system/config/database` | 立即切换数据库：`{provider, connectionString, autoMigrate?}`；目标库必须已有同一 ID 的启用 SuperAdmin **及当前登录会话（同一会话 ID）**，否则 422 `system.database_not_ready`；初始化/迁移失败自动回滚并返回 422 `system.database_apply_failed`；成功后写入 `appsettings.Local.json` 并清缓存，切换审计写入新库 | `system.manage` | 3.0.2 |
 | POST `/admin/system/config/jwt/rotate` | 生成并立即启用新的随机 JWT 签名密钥（写入本地配置）；旧访问令牌失效；返回 `{rotated:true}` | `system.manage` | 3.0.2 |
 | PUT `/admin/system/config/options` | 保存 JWT 签发者/受众、MongoDB/Redis 开关与连接串到本地配置；响应 `restartRequired:true`（重启后生效）；启用 Mongo/Redis 时缺少连接串返回 400 | `system.manage` | 3.0.2 |
-| GET `/plugins/chess/api/games/bot/options` | 查询引擎名称 `engine`（未安装时为 null）以及八档 `levels[{level,skill,depth,moveTimeMs,available}]` | `chess.play` | 1.4.0 |
-| POST `/plugins/chess/api/games/bot` | 创建人机对局 `{level:1..8, side:"white"\|"black"}`（`side` 为 AI 方），不计棋力、不限时。响应为完整对局视图。引擎缺失或不支持所选档位时返回 503 | `chess.play` | 1.4.0 |
+| GET `/plugins/chess/api/games/bot/options` | 查询引擎名称 `engine`（未安装时为 null）以及九档 `levels[{level,skill,depth,moveTimeMs,available,engine}]`；1–8 级使用 Fairy-Stockfish，9 级使用 Stockfish 19（Skill 20、深度 28、2000 ms） | `chess.play` | 3.2.0 |
+| POST `/plugins/chess/api/games/bot` | 创建人机对局 `{level:1..9, side:"white"\|"black"}`（`side` 为 AI 方），不计棋力、不限时。响应为完整对局视图。引擎缺失或不支持所选档位时返回 503 | `chess.play` | 3.2.0 |
+| POST `/plugins/chess/api/analysis` | 棋局分析 `{fen, depth?:8..18, multiPv?:1..5}`；返回 `{engine,fen,depth,multiPv,terminal,cpWhite,mateWhite,bestMove,lines[{rank,uci,pv,cpWhite,mateWhite,depth}],nodes,nps,timeMs}`，评估为白方视角；每用户每分钟限 90 次，引擎串行；终局返回 `terminal`；缺引擎/超时返回 503 | `chess.play` | 3.2.0 |
 
 ## J. 实时通道（可选，后续）
 SignalR Hub `/hubs/app`（JWT 鉴权；多实例且启用 Redis 时用 Redis 背板）。服务端→客户端事件：`notification.created`、`session.revoked`（被踢下线）、`settings.changed`（站点设置变更，前端失效相关缓存）。首批不实现，仅预留 Hub 与事件名。

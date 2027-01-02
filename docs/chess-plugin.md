@@ -1,6 +1,6 @@
 # 国际象棋插件
 
-`Classight.Chess.dll`（插件 ID `chess`，清单版本 1.4.0）提供 Glicko-2 棋力、带时间控制的大厅与棋钟、人机对战、反作弊评估，以及从 chess.com、Lichess 或 PGN 导入对局。权限为 `chess.play`（对弈与导入）和 `chess.review`（赛后复核、反作弊筛查）。
+`Classight.Chess.dll`（插件 ID `chess`，清单版本 1.5.0）提供 Glicko-2 棋力、带时间控制的大厅与棋钟、人机对战（1–9 级）、Stockfish 19 棋局分析、反作弊评估，以及从 chess.com、Lichess 或 PGN 导入对局。权限为 `chess.play`（对弈、分析、导入）和 `chess.review`（赛后复核、反作弊筛查）。
 
 ## 规则与记谱
 
@@ -32,7 +32,7 @@
 - 玩家每走一步后，服务端在同一个请求内自动计算并落下一步 AI 着法，因此 `moves` 通常一次增加 2 手；AI 执白时创建响应里已包含其第一手。玩家不能替 AI 走棋（轮到 AI 方时 `/move` 返回 409）。
 - `room` 与对局视图新增 `botSide`（`null` 表示双人对局）与 `botLevel`；AI 侧玩家 ID 为 `Guid.Empty`，`whiteName`/`blackName` 为 `AI · Lv.{level}`，AI 侧 `whiteRating`/`blackRating` 为 0，前端不显示评分与棋钟。
 
-### 配置 Lichess 八档棋力
+### 配置 Lichess 八档棋力与 Stockfish 19 九级 AI
 
 在服务器安装 [Fairy-Stockfish](https://fairy-stockfish.github.io/download/) 的 8×8 或全变体版本，赋予服务账号执行权限。在 daemon 同目录的 `config/appsettings.Local.json` 中合并下列配置并重启。相对路径从 daemon 目录算起。Windows 可将第一个路径改成 `engines/fairy-stockfish.exe`。
 
@@ -62,7 +62,7 @@
 )
 ```
 
-人机对局优先读取 `FairyStockfishPath`。未设置时依次查找 PATH 或 `/usr/games` 中的 `fairy-stockfish`、已配置的复核引擎、PATH 或 `/usr/games` 中的 `stockfish`。服务端通过 UCI 查询可用的 Skill Level 范围，`GET /api/v1/plugins/chess/api/games/bot/options` 返回引擎名称和每档的参数、可用性。Fairy-Stockfish 14 支持全部八档。普通 Stockfish 17.1 只接受 0–20，因而只开放第 4–8 档。缺少引擎、引擎报错或所选档位不可用时，服务返回 503，保留原对局进度，玩家可以在恢复后重试。
+人机对局第 **1–8 级**优先读取 `FairyStockfishPath`。未设置时依次查找 PATH 或 `/usr/games` 中的 `fairy-stockfish`、已配置的复核引擎、PATH 或 `/usr/games` 中的 `stockfish`。第 **9 级**固定使用 Stockfish（`Chess:StockfishPath`，未配置时查找 PATH 或 `/usr/games` 中的 `stockfish`），保留 NNUE、Skill 20、深度 28、每步上限 2000 ms，是独立于 Lichess fishnet 八档的最强档位。服务端通过 UCI 查询可用的 Skill Level 范围，`GET /api/v1/plugins/chess/api/games/bot/options` 返回引擎名称、每档参数、可用性与对应引擎（`levels[].engine`）。Fairy-Stockfish 14 支持全部 1–8 档；Stockfish 17.1/19 只接受 0–20，因而只开放第 4–9 档。缺少引擎、引擎报错或所选档位不可用时，服务返回 503，保留原对局进度，玩家可以在恢复后重试。
 
 等级参数与 [Lichess fishnet 棋力表](https://github.com/lichess-org/fishnet/blob/main/src/api.rs#L223-L256) 一致。Fairy-Stockfish 使用标准棋、经典评估、单线程和单条主变，整盘着法一并传入。搜索在深度或用时先达到上限时结束。引擎版本、硬件和搜索随机性都会影响具体落子。[fishnet 引擎选择](https://github.com/lichess-org/fishnet/blob/main/src/queue.rs#L537-L542) · [评估方式](https://github.com/lichess-org/fishnet/blob/main/src/assets.rs#L143-L154) · [UCI 搜索参数](https://github.com/lichess-org/fishnet/blob/main/src/stockfish.rs#L227-L341)
 
@@ -76,6 +76,11 @@
 | 6 | 11 | 8 | 400 ms |
 | 7 | 16 | 13 | 500 ms |
 | 8 | 20 | 22 | 1000 ms |
+| 9 | 20 | 28 | 2000 ms（Stockfish 19，保留 NNUE） |
+
+### 安装 Stockfish 19
+
+分析功能、第 9 级 AI 与反作弊复核都使用 `Chess:StockfishPath`。生产环境安装 Stockfish 19 到 `/opt/classight/engines/stockfish` 并把配置指向它（也可放到 `/usr/games/stockfish`）。官方 Stockfish 19（`sf_19`）不提供预构建校验文件，生产以上线时记录的二进制 SHA-256 为准。通用 x86-64 二进制可从官方 Release 的 `stockfish-linux-x86-64-universal.tar.gz` 解压；带 AVX2 的服务器也可从 `sf_19` 源码（`make net` 下载对应 NNUE 后 `make -j2 build ARCH=x86-64-avx2`）编译。确认 `stockfish` 以 `uci` 输出 `id name Stockfish 19` 且 `Skill Level` 为 0–20。
 
 ## 反作弊评估
 
@@ -83,6 +88,14 @@
 - `antiCheat` 为 0–100 分及 `low` / `medium` / `high` 等级，综合以下信号：引擎首选吻合率、平均损失、低损失连续片段（Toggle 模式）、命中首选时的超快落子比例等。`factors` 列出命中的特征代码。
 - `GET /games/{id}/anti-cheat` 提供不依赖引擎的用时筛查（仅根据 `moveTimes` 计算）。
 - 该分数只用于提示人工复核，不自动处罚。
+
+## 棋局分析（对标 Lichess）
+
+- 棋局页新增「分析」页签：可在棋盘上自由走子、撤销/重做、翻转、载入起始局面、自己的对局、导入的对局或直接粘贴 FEN；棋盘右侧显示白方视角评估条、Stockfish 19 多路候选主变（默认 3 路）、最佳着法箭头、搜索深度/节点/用时。
+- 点击候选主变可直接走其第一着；可用深度 12/14/16 与候选路数 1–4 切换；评估从白方视角返回（`cpWhite` / `mateWhite`，单位兵）。
+- 「分析整局」会按顺序分析每一手后的局面（深度 12、2 路，服务端串行），生成白方视角评估曲线、每步质量标记（最佳/优秀/良好/不精确/失误/重大失误，按胜率损失 10%/20%/30% 阈值）与点击跳转；分析仅供复盘参考，不等同于反作弊结论。
+- 接口：`POST /api/v1/plugins/chess/api/analysis`，body `{fen, depth? (8–18，默认 14), multiPv? (1–5，默认 3)}`；需要 `chess.play`，每用户每分钟最多 90 次，原生分析请求串行执行；每请求 `go depth D movetime 3000` 且总超时 10 秒，超时/失败返回 `chess.engine_timeout` / `chess.engine_failed` / `chess.engine_missing`。将杀/逼和终局直接返回 `terminal` 与空候选，不启动引擎。
+- 单次分析不落库；整局分析由前端逐局面请求，因此不会占用服务端长任务。引擎与 CPU 资源有限时分析会排队，长时间占用可能影响人机对弈，请按使用量调整限流。
 
 ## 外部对局导入
 

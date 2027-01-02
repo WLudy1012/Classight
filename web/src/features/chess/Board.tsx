@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { Chessboard, algebraicOf, squareOf, unpackMove, useBoardSlice, useChessGame, type PackedMove, type PieceRenderer } from 'gigaboard'
+import { Chessboard, algebraicOf, squareOf, unpackMove, useBoardSlice, useChessGame, type ChessboardProps, type PackedMove, type PieceRenderer } from 'gigaboard'
 import { BOARD_CELL_BK, BOARD_CELL_WK } from 'gigaboard/core'
 import { useReducedMotion } from '@/shared/hooks'
 import type { Game, Side } from './api'
@@ -39,9 +39,11 @@ type PositionBoardProps = Position & {
   w: Words
   legal?: string[]
   submit?: (code: string, fen: string) => void
+  arrows?: ChessboardProps['managedArrows']
+  allowDrawingArrows?: boolean
 }
 
-export function PositionBoard({ fen, ply, last, side, w, legal, submit }: PositionBoardProps) {
+export function PositionBoard({ fen, ply, last, side, w, legal, submit, arrows, allowDrawingArrows = false }: PositionBoardProps) {
   const [initial] = useState(fen)
   const model = useChessGame({ fen: initial })
   const appearance = useBoardAppearance()
@@ -90,6 +92,7 @@ export function PositionBoard({ fen, ply, last, side, w, legal, submit }: Positi
       pieces={pieces}
       game={model}
       positionFen={fen}
+      managedArrows={arrows}
       orientation={side}
       ariaLabel={w.board}
       ranksPosition="left"
@@ -97,7 +100,7 @@ export function PositionBoard({ fen, ply, last, side, w, legal, submit }: Positi
       showCheckHighlight
       highlightLastMove={false}
       allowDrag={!!submit}
-      allowDrawingArrows={false}
+      allowDrawingArrows={allowDrawingArrows}
       allowPremove={false}
       viewOnly={!submit}
       animation={manualMotion}

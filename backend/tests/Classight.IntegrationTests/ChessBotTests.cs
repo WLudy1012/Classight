@@ -35,7 +35,8 @@ public sealed class ChessBotTests
         var config = app.Services.GetRequiredService<IConfiguration>();
         config["Chess:FairyStockfishPath"] = Environment.GetEnvironmentVariable("CLASSIGHT_TEST_FAIRY_STOCKFISH");
         var options = await Kit.Json(await player.Client.GetAsync(Games + "/bot/options"));
-        Assert.All(options.GetProperty("levels").EnumerateArray(), entry => Assert.True(entry.GetProperty("available").GetBoolean()));
+        var optionLevels = options.GetProperty("levels").EnumerateArray().ToArray();
+        Assert.All(optionLevels.Where(entry => entry.GetProperty("level").GetInt32() <= 8), entry => Assert.True(entry.GetProperty("available").GetBoolean()));
 
         var created = await Kit.Json(await player.Client.PostAsJsonAsync(Games + "/bot", new { level = 1, side = "black" }));
         var room = created.GetProperty("room");
@@ -107,14 +108,40 @@ public sealed class ChessBotTests
         var options = await Kit.Json(await admin.GetAsync(Games + "/bot/options"));
         Assert.Equal(JsonValueKind.Null, options.GetProperty("engine").ValueKind);
         var levels = options.GetProperty("levels").EnumerateArray().ToArray();
-        Assert.Equal(Enumerable.Range(1, 8), levels.Select(x => x.GetProperty("level").GetInt32()));
-        Assert.Equal(new[] { -9, -5, -1, 3, 7, 11, 16, 20 }, levels.Select(x => x.GetProperty("skill").GetInt32()));
-        Assert.Equal(new[] { 5, 5, 5, 5, 5, 8, 13, 22 }, levels.Select(x => x.GetProperty("depth").GetInt32()));
-        Assert.Equal(new[] { 50, 100, 150, 200, 300, 400, 500, 1000 }, levels.Select(x => x.GetProperty("moveTimeMs").GetInt32()));
+        Assert.Equal(Enumerable.Range(1, 9), levels.Select(x => x.GetProperty("level").GetInt32()));
+        Assert.Equal(new[] { -9, -5, -1, 3, 7, 11, 16, 20, 20 }, levels.Select(x => x.GetProperty("skill").GetInt32()));
+        Assert.Equal(new[] { 5, 5, 5, 5, 5, 8, 13, 22, 28 }, levels.Select(x => x.GetProperty("depth").GetInt32()));
+        Assert.Equal(new[] { 50, 100, 150, 200, 300, 400, 500, 1000, 2000 }, levels.Select(x => x.GetProperty("moveTimeMs").GetInt32()));
         Assert.All(levels, x => Assert.False(x.GetProperty("available").GetBoolean()));
         foreach (var side in new[] { "black", "white" })
             await Kit.Problem(await admin.PostAsJsonAsync(Games + "/bot", new { level = 1, side }), HttpStatusCode.ServiceUnavailable, "chess.engine_missing");
         Assert.Empty((await Kit.Json(await admin.GetAsync(Games))).GetProperty("mine").EnumerateArray());
+    }
+
+    [EngineFact("CLASSIGHT_TEST_STOCKFISH")]
+    public async Task Level_9_uses_the_Stockfish_engine_and_opens_as_white()
+    {
+        await using var app = new ApiFactory();
+        using var admin = app.As(await Kit.Login(app.Client(), "admin", "IntegrationAdmin123!"));
+        var player = await Kit.Member(app, admin, "ai_level9");
+        var config = app.Services.GetRequiredService<IConfiguration>();
+        config["Chess:StockfishPath"] = Environment.GetEnvironmentVariable("CLASSIGHT_TEST_STOCKFISH");
+        var options = await Kit.Json(await player.Client.GetAsync(Games + "/bot/options"));
+        var level9 = Assert.Single(options.GetProperty("levels").EnumerateArray(), item => item.GetProperty("level").GetInt32() == 9);
+        Assert.True(level9.GetProperty("available").GetBoolean());
+        Assert.Equal(20, level9.GetProperty("skill").GetInt32());
+        Assert.Equal(28, level9.GetProperty("depth").GetInt32());
+        Assert.Contains("Stockfish", level9.GetProperty("engine").GetString());
+
+        var created = await Kit.Json(await player.Client.PostAsJsonAsync(Games + "/bot", new { level = 9, side = "white" }));
+        var room = created.GetProperty("room");
+        Assert.Equal(9, room.GetProperty("botLevel").GetInt32());
+        Assert.Equal("white", room.GetProperty("botSide").GetString());
+        Assert.Equal("AI · Lv.9", room.GetProperty("whiteName").GetString());
+        Assert.Single(created.GetProperty("moves").EnumerateArray());
+        var path = $"{Games}/{room.GetProperty("id").GetGuid()}";
+        var leave = await player.Client.PostAsJsonAsync(path + "/leave", new { revision = created.GetProperty("revision").GetInt32() });
+        Assert.Equal(HttpStatusCode.OK, leave.StatusCode);
     }
 
     [EngineFact("CLASSIGHT_TEST_STOCKFISH")]
@@ -154,7 +181,7 @@ public sealed class ChessBotTests
         using var admin = app.As(await Kit.Login(app.Client(), "admin", "IntegrationAdmin123!"));
         var player = await Kit.Member(app, admin, "ai_invalid");
         await Kit.Problem(await player.Client.PostAsJsonAsync(Games + "/bot", new { level = 0, side = "black" }), HttpStatusCode.BadRequest, "validation.failed");
-        await Kit.Problem(await player.Client.PostAsJsonAsync(Games + "/bot", new { level = 9, side = "black" }), HttpStatusCode.BadRequest, "validation.failed");
+        await Kit.Problem(await player.Client.PostAsJsonAsync(Games + "/bot", new { level = 10, side = "black" }), HttpStatusCode.BadRequest, "validation.failed");
         await Kit.Problem(await player.Client.PostAsJsonAsync(Games + "/bot", new { level = 2, side = "green" }), HttpStatusCode.BadRequest, "validation.failed");
     }
 }

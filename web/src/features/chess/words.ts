@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next'
 
 const zh = {
   title: '国际象棋', create: '创建棋局', resume: '继续棋局', open: '等待加入', mine: '我的棋局', join: '执黑加入',
-  tabs: { lobby: '大厅', import: '对局导入', review: '复盘', label: '国际象棋页面导航' },
+  tabs: { lobby: '大厅', analysis: '分析', import: '对局导入', review: '复盘', label: '国际象棋页面导航' },
   lobbySubtitle: '选择用时开始对局，或应战大厅里等待的同学。', activeGameHint: '你有一局尚未结束，先回去继续吧。', ratingStartHint: '完成第一盘计分对局后显示棋力。', waitingHint: '等待对手加入；同学会在大厅看到这盘棋。',
   aiTitle: '人机对战', aiLevel: '难度', aiLevelName: '等级 {{n}}', aiSide: '我执', aiWhite: '我执白', aiBlack: '我执黑', aiStart: '开始人机对战',
-  aiPartial: '当前引擎只支持部分等级。管理员可配置 Chess.FairyStockfishPath 开启完整的 8 级难度。',
+  aiPartial: '当前引擎只支持部分等级。1–8 级使用 Fairy-Stockfish，9 级使用 Stockfish 19；请联系管理员检查引擎配置。',
   aiUnavailable: '人机对战暂不可用。请管理员检查服务器的 Stockfish 或 Fairy-Stockfish 配置。',
   aiHint: '不计棋力、不限时；你走一步后电脑会自动应招。', aiChip: '人机 · 等级 {{n}}', aiUnrated: '人机对局不计棋力',
   emptyOpen: '目前没有人在等对手。你可以创建一局，邀请同学执黑加入。', emptyMine: '你的对局会出现在这里。',
@@ -50,14 +50,30 @@ const zh = {
   } as Record<string, string>,
   factorsTitle: '命中特征', noFactors: '未发现明显可疑特征', timing: '平均每步用时', fastRatio: '1.5 秒内落子占比', noMoveTimes: '缺少用时数据，仅依据引擎证据评分',
   averageMs: '{{n}} 毫秒', screening: '用时筛查', reviewNoEngine: '反作弊筛查结果仅在完成引擎复核后给出。',
+
+  // board analysis
+  analysisTitle: '棋局分析', analysisHelp: '在棋盘上自由走子与回退，查看引擎评估、最佳着法箭头与多路候选主变；可载入自己的对局或导入棋谱进行整局分析。',
+  analysisStart: '起始局面', analysisLoadGame: '我的对局', analysisLoadImport: '导入的对局', analysisLoad: '载入', analysisSource: '选择局面来源',
+  analysisEmptyGames: '暂无可载入的对局', analysisLoadFen: '载入 FEN', analysisFenPlaceholder: '粘贴 FEN 局面…', analysisInvalidFen: 'FEN 局面无效', analysisLoadFenHint: '也可以直接粘贴 FEN 加载任意局面',
+  analysisReset: '重置', analysisUndo: '撤销', analysisRedo: '重做', analysisFlip: '翻转棋盘', analysisCopyFen: '复制 FEN', analysisCopied: '已复制',
+  analysisMoveHint: '拖动或点击棋子探索变化；点击候选着法可直接走一步', analysisThinking: 'Stockfish 分析中…', analysisWaiting: '等待引擎…',
+  analysisEngine: '分析引擎', analysisDepth: '搜索深度', analysisMultiPv: '候选路数', analysisNodes: '节点', analysisTime: '用时',
+  analysisBest: '最佳着法', analysisLines: '引擎候选', analysisPlay: '走这步', analysisNoMoves: '当前局面已结束，没有可分析的着法。',
+  analysisEval: '评估', analysisEvalWhite: '白方评估', analysisTerminalCheckmate: '将杀', analysisTerminalStalemate: '逼和',
+  analysisEvalGraph: '评估曲线', analysisAnalyzeGame: '分析整局', analysisAnalyzingGame: '整局分析中 {{done}}/{{total}}…', analysisCancel: '取消分析',
+  analysisGameDone: '整局分析完成（仅供复盘参考）', analysisMoveQuality: '着法评价', analysisNoAnalysis: '尚未进行整局分析',
+  analysisBestMove: '最佳', analysisExcellent: '优秀', analysisGood: '良好', analysisInaccuracy: '不精确', analysisMistake: '失误', analysisBlunder: '重大失误',
+  analysisDepthFast: '快速 12', analysisDepthNormal: '标准 14', analysisDepthDeep: '深入 16',
+  analysisEvalHint: '评估从白方视角显示；单位：兵（+ 为白优）。箭头为引擎首选着法。',
+  analysisEngineMissing: '服务器尚未配置 Stockfish 分析引擎。',
 }
 
 const en: typeof zh = {
   title: 'Chess', create: 'Create game', resume: 'Resume game', open: 'Open seats', mine: 'My games', join: 'Join as Black',
-  tabs: { lobby: 'Lobby', import: 'Import games', review: 'Review', label: 'Chess navigation' },
+  tabs: { lobby: 'Lobby', analysis: 'Analysis', import: 'Import games', review: 'Review', label: 'Chess navigation' },
   lobbySubtitle: 'Pick a time control to start, or accept a challenge waiting in the lobby.', activeGameHint: 'You have an unfinished game — head back and continue.', ratingStartHint: 'Your rating appears after your first rated game.', waitingHint: 'Waiting for an opponent to join from the lobby.',
   aiTitle: 'Play the computer', aiLevel: 'Level', aiLevelName: 'Level {{n}}', aiSide: 'I play', aiWhite: 'White', aiBlack: 'Black', aiStart: 'Play vs computer',
-  aiPartial: 'Some levels are unavailable. An administrator can configure Chess.FairyStockfishPath for all eight levels.',
+  aiPartial: 'Some levels are unavailable. Levels 1–8 use Fairy-Stockfish and level 9 uses Stockfish 19; ask an administrator to check the engines.',
   aiUnavailable: 'Computer play is unavailable. Ask an administrator to check Stockfish or Fairy-Stockfish.',
   aiHint: 'Unrated and untimed. The computer answers automatically after each of your moves.', aiChip: 'AI · Lv.{{n}}', aiUnrated: 'Computer games do not affect ratings',
   emptyOpen: 'No one is waiting for an opponent. Create a game to open a seat for a classmate.', emptyMine: 'Your games will appear here.',
@@ -99,6 +115,22 @@ const en: typeof zh = {
   },
   factorsTitle: 'Signals', noFactors: 'No notable signals', timing: 'Average time per move', fastRatio: 'Moves under 1.5 s', noMoveTimes: 'No move-time data; scored from engine evidence only',
   averageMs: '{{n}} ms', screening: 'Timing screening', reviewNoEngine: 'Anti-cheat screening is reported once the engine review completes.',
+
+  // board analysis
+  analysisTitle: 'Analysis board', analysisHelp: 'Move freely and step back through variations while seeing engine evaluations, best-move arrows and multiple principal lines. Load your games or imported PGNs for full-game analysis.',
+  analysisStart: 'Starting position', analysisLoadGame: 'My games', analysisLoadImport: 'Imported games', analysisLoad: 'Load', analysisSource: 'Position source',
+  analysisEmptyGames: 'No games to load yet', analysisLoadFen: 'Load FEN', analysisFenPlaceholder: 'Paste a FEN position…', analysisInvalidFen: 'Invalid FEN position', analysisLoadFenHint: 'You can also paste a FEN to analyse any position',
+  analysisReset: 'Reset', analysisUndo: 'Undo', analysisRedo: 'Redo', analysisFlip: 'Flip board', analysisCopyFen: 'Copy FEN', analysisCopied: 'Copied',
+  analysisMoveHint: 'Drag or click pieces to explore; click an engine line to play its first move', analysisThinking: 'Stockfish is analysing…', analysisWaiting: 'Waiting for the engine…',
+  analysisEngine: 'Engine', analysisDepth: 'Depth', analysisMultiPv: 'Lines', analysisNodes: 'Nodes', analysisTime: 'Time',
+  analysisBest: 'Best move', analysisLines: 'Engine candidates', analysisPlay: 'Play this move', analysisNoMoves: 'The position is finished; there are no moves to analyse.',
+  analysisEval: 'Evaluation', analysisEvalWhite: 'White evaluation', analysisTerminalCheckmate: 'Checkmate', analysisTerminalStalemate: 'Stalemate',
+  analysisEvalGraph: 'Evaluation graph', analysisAnalyzeGame: 'Analyse full game', analysisAnalyzingGame: 'Analysing game {{done}}/{{total}}…', analysisCancel: 'Cancel',
+  analysisGameDone: 'Full-game analysis complete (for review only)', analysisMoveQuality: 'Move quality', analysisNoAnalysis: 'No full-game analysis yet',
+  analysisBestMove: 'Best', analysisExcellent: 'Excellent', analysisGood: 'Good', analysisInaccuracy: 'Inaccuracy', analysisMistake: 'Mistake', analysisBlunder: 'Blunder',
+  analysisDepthFast: 'Fast 12', analysisDepthNormal: 'Standard 14', analysisDepthDeep: 'Deep 16',
+  analysisEvalHint: 'Evaluation is from White’s perspective in pawns (+ favours White). The arrow marks the engine’s top move.',
+  analysisEngineMissing: 'Stockfish is not configured on the server for analysis.',
 }
 export function useWords() { return useTranslation().i18n.language?.startsWith('en') ? en : zh }
 export type Words = typeof zh

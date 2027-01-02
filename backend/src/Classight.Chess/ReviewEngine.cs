@@ -52,10 +52,10 @@ internal class UciEngine : IDisposable
     internal Task SetIfSupported(string name, string value, CancellationToken ct) =>
         options.Contains(name) ? Send($"setoption name {name} value {value}", ct) : Task.CompletedTask;
 
-    internal async Task Ready(int multiPv, CancellationToken ct)
+    internal async Task Ready(int multiPv, CancellationToken ct, int hash = 16)
     {
         await Send("setoption name Threads value 1", ct);
-        await Send("setoption name Hash value 16", ct);
+        await Send($"setoption name Hash value {hash}", ct);
         await Send($"setoption name MultiPV value {multiPv}", ct);
         await Send("isready", ct);
         while (await Read(ct) != "readyok") { }

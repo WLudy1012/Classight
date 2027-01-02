@@ -15,6 +15,9 @@ internal static class StockfishLocator
         return string.IsNullOrWhiteSpace(configured) ? fairy ?? Find(configuration) : fairy;
     }
 
+    /// <summary>Levels 1–8 use the Lichess-style Fairy-Stockfish engine; level 9 uses full Stockfish (19+).</summary>
+    public static string? ForLevel(IConfiguration configuration, int level) => level == 9 ? Find(configuration) : FindBot(configuration);
+
     private static string? Find(string? configured, string name)
     {
         if (!string.IsNullOrWhiteSpace(configured))
@@ -28,13 +31,13 @@ internal static class StockfishLocator
     }
 }
 
-internal sealed record BotLevel(int Level, int Skill, int Depth, int MoveTimeMs, bool Available = false);
+internal sealed record BotLevel(int Level, int Skill, int Depth, int MoveTimeMs, bool Available = false, string? Engine = null);
 internal sealed record BotOptions(string? Engine, IReadOnlyList<BotLevel> Levels);
 
 internal sealed class ChessBot(IConfiguration configuration)
 {
     public const int MinLevel = 1;
-    public const int MaxLevel = 8;
+    public const int MaxLevel = 9;
     private static readonly BotLevel[] Presets =
     [
         new(1, -9, 5, 50),
@@ -44,30 +47,55 @@ internal sealed class ChessBot(IConfiguration configuration)
         new(5, 7, 5, 300),
         new(6, 11, 8, 400),
         new(7, 16, 13, 500),
-        new(8, 20, 22, 1000)
+        new(8, 20, 22, 1000),
+        // Level 9 is the full-strength Stockfish tier (0–20 skill range; no Lichess fishnet preset exists for it).
+        new(9, 20, 28, 2000)
     ];
 
     private readonly SemaphoreSlim probe = new(1);
     private readonly SemaphoreSlim searches = new(2);
-    private (string Path, DateTime Stamp, BotOptions Options)? cached;
+    private readonly Dictionary<string, (DateTime Stamp, string Name, bool[] Supported)> cached = new(StringComparer.Ordinal);
 
     public async Task<BotOptions> Options(CancellationToken ct)
     {
-        var path = StockfishLocator.FindBot(configuration);
-        if (path is null) return new(null, Presets);
+        var fairyPath = StockfishLocator.FindBot(configuration);
+        var stockPath = StockfishLocator.Find(configuration);
+        var fairy = await Probe(fairyPath, ct);
+        var stock = await Probe(stockPath, ct);
+        var levels = Presets.Select(preset =>
+        {
+            var info = preset.Level == 9 ? stock : fairy;
+            return preset with
+            {
+                Available = info is { } value && value.Supported[preset.Level - 1],
+                Engine = info?.Name,
+            };
+        }).ToArray();
+        var names = levels.Where(level => level.Available).Select(level => level.Engine).Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        return new(names.Length == 0 ? null : string.Join(" · ", names), levels);
+    }
+
+    private async Task<(DateTime Stamp, string Name, bool[] Supported)?> Probe(string? path, CancellationToken ct)
+    {
+        if (path is null) return null;
         await probe.WaitAsync(ct);
         try
         {
             var stamp = File.GetLastWriteTimeUtc(path);
-            if (cached is { } entry && entry.Path == path && entry.Stamp == stamp) return entry.Options;
-            var result = await Run(path, async (engine, token) =>
+            if (cached.TryGetValue(path, out var entry) && entry.Stamp == stamp) return (entry.Stamp, entry.Name, entry.Supported);
+            try
             {
-                await engine.Ready(1, token);
-                var levels = Presets.Select(level => level with { Available = engine.SupportsSkill(level.Skill) }).ToArray();
-                return new BotOptions(engine.Name, levels);
-            }, ct);
-            cached = (path, stamp, result);
-            return result;
+                var result = await Run(path, async (engine, token) =>
+                {
+                    await engine.Ready(1, token);
+                    var supported = Presets.Select(level => engine.SupportsSkill(level.Skill)).ToArray();
+                    return (engine.Name, supported);
+                }, ct);
+                cached[path] = (stamp, result.Name, result.supported);
+                return cached[path];
+            }
+            catch (ApiException) { return null; }
         }
         finally { probe.Release(); }
     }
@@ -80,7 +108,7 @@ internal sealed class ChessBot(IConfiguration configuration)
     }
 
     private static ApiException Missing() => new(503, "chess.engine_missing", "服务器尚未配置人机对战引擎");
-    private static ApiException Unsupported() => new(503, "chess.engine_level_unsupported", "当前引擎不支持该等级，请配置支持负数 Skill Level 的 Fairy-Stockfish");
+    private static ApiException Unsupported() => new(503, "chess.engine_level_unsupported", "当前引擎不支持该等级，请检查 Stockfish 19（9 级）与 Fairy-Stockfish（1–8 级）配置");
 
     private static async Task<T> Run<T>(string path, Func<UciEngine, CancellationToken, Task<T>> action, CancellationToken ct)
     {
@@ -106,7 +134,7 @@ internal sealed class ChessBot(IConfiguration configuration)
     {
         if (game.BotLevel is < MinLevel or > MaxLevel) throw Unsupported();
         var preset = Presets[game.BotLevel - 1];
-        var path = StockfishLocator.FindBot(configuration) ?? throw Missing();
+        var path = StockfishLocator.ForLevel(configuration, preset.Level) ?? throw Missing();
         if (!await searches.WaitAsync(TimeSpan.FromSeconds(4), ct))
             throw new ApiException(429, "rate.limited", "人机引擎正忙，请稍后重试");
         try
@@ -117,7 +145,8 @@ internal sealed class ChessBot(IConfiguration configuration)
                 await engine.Send("ucinewgame", token);
                 await engine.SetIfSupported("UCI_Variant", "chess", token);
                 await engine.SetIfSupported("UCI_AnalyseMode", "false", token);
-                await engine.SetIfSupported("Use NNUE", "false", token);
+                // Level 9 is the full-strength Stockfish tier and keeps NNUE enabled; 1–8 keep the existing classic bot evaluation.
+                if (preset.Level != 9) await engine.SetIfSupported("Use NNUE", "false", token);
                 await engine.SetIfSupported("UCI_LimitStrength", "false", token);
                 await engine.Send($"setoption name Skill Level value {preset.Skill}", token);
                 await engine.Ready(1, token);
