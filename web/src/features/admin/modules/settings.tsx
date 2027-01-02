@@ -106,7 +106,9 @@ function GroupForm<K extends SettingsGroupKey>({ group, readOnly }: { group: K; 
                   <h3>{en ? 'Access to the site' : '站点访问'}</h3>
                   <Field label={t('admin.settings.registrationMode')}>
                     <Select value={String(val.registrationMode)} onChange={str('registrationMode')}>
-                      <option value="invite">{t('admin.settings.regInvite')}</option><option value="closed">{t('admin.settings.regClosed')}</option>
+                      <option value="invite">{t('admin.settings.regInvite')}</option>
+                      <option value="apply">{t('admin.settings.regApply')}</option>
+                      <option value="closed">{t('admin.settings.regClosed')}</option>
                     </Select>
                   </Field>
                   <Switch label={t('admin.settings.classInfoPublic')} checked={Boolean(val.classInfoPublic)} onChange={(event) => set('classInfoPublic' as keyof SettingsGroupMap[K], event.target.checked as never)} />

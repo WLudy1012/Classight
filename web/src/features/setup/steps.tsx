@@ -451,7 +451,7 @@ export function AccessStep({ signedIn, next, back }: StepProps) {
   const sec = useGroup('security', signedIn)
   const qc = useQueryClient()
   const loaded = useRef(false)
-  const [mode, setMode] = useState<'invite' | 'closed'>('invite')
+  const [mode, setMode] = useState<'invite' | 'apply' | 'closed'>('invite')
   const [pub, setPub] = useState(true)
   const [uses, setUses] = useState('40')
   const validUses = Number.isInteger(Number(uses)) && Number(uses) >= 1 && Number(uses) <= 10000
@@ -494,8 +494,9 @@ export function AccessStep({ signedIn, next, back }: StepProps) {
       <div className="form-stack">
         <Err message={error} />
         <Field label={t('setup.access.registration')}>
-          <Select value={mode} onChange={(e) => setMode(e.target.value as 'invite' | 'closed')}>
+          <Select value={mode} onChange={(e) => setMode(e.target.value as 'invite' | 'apply' | 'closed')}>
             <option value="invite">{t('setup.access.invite')}</option>
+            <option value="apply">{t('setup.access.apply')}</option>
             <option value="closed">{t('setup.access.closed')}</option>
           </Select>
         </Field>
@@ -562,7 +563,7 @@ export function DoneStep({ status, back, onFinished, signedIn }: StepProps & { o
           </div>
           <div>
             <dt>{t('setup.access.registration')}</dt>
-            <dd>{t(security.data.values.registrationMode === 'invite' ? 'setup.access.invite' : 'setup.access.closed')}</dd>
+            <dd>{t(security.data.values.registrationMode === 'invite' ? 'setup.access.invite' : security.data.values.registrationMode === 'apply' ? 'setup.access.apply' : 'setup.access.closed')}</dd>
           </div>
           <div>
             <dt>{t('setup.steps.site')}</dt>

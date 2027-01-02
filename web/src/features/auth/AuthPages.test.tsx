@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { siteApi, type SitePublic } from '@/shared/api'
+import { authApi, siteApi, type SitePublic } from '@/shared/api'
 import * as client from '@/shared/api/client'
 import { initI18n, setLanguage } from '@/shared/i18n'
 import { siteKey } from '@/shared/site'
@@ -22,9 +22,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function page(path: string, registrationMode: 'closed' | 'invite') {
+function page(path: string, registrationMode: 'closed' | 'invite' | 'apply') {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  cache.setQueryData(siteKey, { className: '一班', registrationMode: registrationMode === 'closed' ? 'invite' : 'closed' })
+  cache.setQueryData(siteKey, { className: '一班', registrationMode })
   vi.spyOn(siteApi, 'public').mockResolvedValue({ className: '一班', registrationMode } as SitePublic)
   render(<QueryClientProvider client={cache}><MemoryRouter initialEntries={[path]}>
     {path.startsWith('/login') ? <LoginPage /> : <RegisterPage />}
@@ -47,6 +47,31 @@ it('removes the invitation link and redundant workspace navigation when registra
   expect(screen.getByText('登录后返回刚才访问的页面')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '用邀请码注册' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '工作台' })).not.toBeInTheDocument()
+})
+
+it('submits an application instead of registering immediately, then shows its review state', async () => {
+  localStorage.clear()
+  vi.spyOn(client, 'get').mockResolvedValue({ enabled: false })
+  vi.spyOn(authApi, 'submitRegistrationApplication').mockResolvedValue({ id: 'app-1', status: 'pending', message: 'ok' })
+  vi.spyOn(authApi, 'registrationApplication').mockResolvedValue({
+    id: 'app-1', username: 'apply_one', displayName: '申请同学', status: 'pending', createdAt: '2027-01-02T06:00:00Z', reviewNote: null, reviewedAt: null,
+  })
+  page('/register', 'apply')
+  await screen.findByText(/填写信息提交注册申请/)
+  fireEvent.change(screen.getByLabelText('用户名'), { target: { value: ' apply_one ' } })
+  fireEvent.change(screen.getByLabelText('显示名称'), { target: { value: '申请同学' } })
+  fireEvent.change(screen.getByLabelText('设置密码'), { target: { value: 'ApplyPass12345!' } })
+  fireEvent.change(screen.getByLabelText('确认密码'), { target: { value: 'ApplyPass12345!' } })
+  const submit = screen.getByRole('button', { name: '提交注册申请' })
+  await waitFor(() => expect(submit).toBeEnabled())
+  fireEvent.click(submit)
+  await waitFor(() => expect(authApi.submitRegistrationApplication).toHaveBeenCalledWith(expect.objectContaining({
+    username: 'apply_one', displayName: '申请同学', password: 'ApplyPass12345!',
+  })))
+  expect(await screen.findByText(/正在等待管理员审核/)).toBeVisible()
+  expect(authApi.registrationApplication).toHaveBeenCalledWith('app-1')
+  expect(localStorage.getItem('classight.registrationApplicationId')).toBe('app-1')
+  localStorage.clear()
 })
 
 it('keeps login fields on verification retry and blocks submission until settings are loaded', async () => {

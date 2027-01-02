@@ -13,6 +13,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<UsedRefreshToken> UsedRefreshTokens => Set<UsedRefreshToken>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<RegistrationApplication> RegistrationApplications => Set<RegistrationApplication>();
     public DbSet<ClassProfile> ClassProfiles => Set<ClassProfile>();
     public DbSet<Member> Members => Set<Member>();
     public DbSet<TimelineEvent> Timeline => Set<TimelineEvent>();
@@ -55,6 +56,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         model.Entity<UsedRefreshToken>().Property(x => x.Hash).HasMaxLength(64);
         model.Entity<Invite>().HasIndex(x => x.Code).IsUnique();
         model.Entity<Invite>().Property(x => x.Code).HasMaxLength(64);
+        model.Entity<RegistrationApplication>().HasIndex(x => x.NormalizedUsername);
+        model.Entity<RegistrationApplication>().HasIndex(x => x.Status);
+        model.Entity<RegistrationApplication>().Property(x => x.Status).HasMaxLength(16);
         model.Entity<User>().HasOne(x => x.MemberProfile).WithOne().HasForeignKey<Member>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Member>().HasIndex(x => x.UserId).IsUnique();
         model.Entity<Setting>().HasIndex(x => x.Group).IsUnique();

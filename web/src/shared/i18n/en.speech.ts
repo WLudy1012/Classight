@@ -188,9 +188,10 @@ export const enSpeech: typeof zhSpeech = {
     access: {
       title: 'Access & invites',
       body: 'How classmates get an account.',
-      registration: 'Registration',
-      invite: 'By invite code',
-      closed: 'Closed: administrators create accounts',
+    registration: 'Registration',
+    invite: 'By invite code',
+    apply: 'Application review (submit, then register after admin approval)',
+    closed: 'Closed: administrators create accounts',
       classPublic: 'Class information is public',
       makeInvite: 'Generate an invite code',
       inviteMade: 'Invite code',

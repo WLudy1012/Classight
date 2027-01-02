@@ -69,6 +69,25 @@ public sealed class Invite : Entity
     public int UsedCount { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
 }
+
+/// <summary>A self-service registration request awaiting review by an administrator.</summary>
+public sealed class RegistrationApplication : Entity
+{
+    public string Username { get; set; } = "";
+    public string NormalizedUsername { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string RealName { get; set; } = "";
+    public string? Email { get; set; }
+    public string? NormalizedEmail { get; set; }
+    /// <summary>The applicant's password, already hashed; plaintext is never stored.</summary>
+    public string PasswordHash { get; set; } = "";
+    /// <summary>pending, approved or rejected.</summary>
+    public string Status { get; set; } = "pending";
+    public string? ReviewNote { get; set; }
+    public Guid? ReviewedBy { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+    public Guid? UserId { get; set; }
+}
 public sealed class ClassProfile : Entity
 {
     public string Name { get; set; } = "Classight";

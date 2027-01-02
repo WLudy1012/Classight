@@ -52,6 +52,17 @@ registerAdminModule({
   element: lazy(() => import('./invites')),
 })
 
+registerAdminModule({
+  id: 'registrations',
+  group: 'people',
+  order: 23,
+  label: 'admin.nav.registrations',
+  icon: 'user',
+  path: 'registrations',
+  permission: 'users.read',
+  element: lazy(() => import('./registrations')),
+})
+
 registerAdminModule({ id: 'settings', group: 'site', order: 30, label: 'admin.nav.settings', icon: 'sliders', path: 'settings', permission: 'site.settings.read', element: lazy(() => import('./settings')) })
 
 registerAdminModule({

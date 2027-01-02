@@ -51,6 +51,20 @@
   font-size: var(--text-xs);
   color: var(--fg-500);
 }
+.application-status {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border-radius: var(--surface-radius);
+  border: 1px solid color-mix(in srgb, var(--fg-500) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+.application-status p { margin: 0; overflow-wrap: anywhere; }
+.application-status__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
+.application-status__actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s-2); }
+.application-status__actions > .t-button { width: auto; }
 @media (max-width: 900px) {
   .auth__card .t-card__body { padding: var(--s-5); }
 }

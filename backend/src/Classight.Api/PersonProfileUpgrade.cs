@@ -40,6 +40,59 @@ internal static class PersonProfileUpgrade
                 await db.Database.ExecuteSqlRawAsync(sqlite
                     ? "ALTER TABLE Users ADD COLUMN TemporaryPasswordHash TEXT NULL; ALTER TABLE Users ADD COLUMN TemporaryPasswordExpiresAt BIGINT NULL; ALTER TABLE Users ADD COLUMN PasswordChangeRequired INTEGER NOT NULL DEFAULT 0"
                     : "ALTER TABLE Users ADD COLUMN TemporaryPasswordHash VARCHAR(2000) NULL, ADD COLUMN TemporaryPasswordExpiresAt BIGINT NULL, ADD COLUMN PasswordChangeRequired BOOLEAN NOT NULL DEFAULT FALSE", ct);
+            var applicationsTable = sqlite
+                ? "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'RegistrationApplications'"
+                : "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'RegistrationApplications'";
+            if (!await Exists(applicationsTable))
+            {
+                if (sqlite)
+                    await db.Database.ExecuteSqlRawAsync("""
+                        CREATE TABLE IF NOT EXISTS "RegistrationApplications" (
+                            "Id" TEXT NOT NULL CONSTRAINT "PK_RegistrationApplications" PRIMARY KEY,
+                            "Username" TEXT NOT NULL,
+                            "NormalizedUsername" TEXT NOT NULL,
+                            "DisplayName" TEXT NOT NULL,
+                            "RealName" TEXT NOT NULL,
+                            "Email" TEXT NULL,
+                            "NormalizedEmail" TEXT NULL,
+                            "PasswordHash" TEXT NOT NULL,
+                            "Status" TEXT NOT NULL,
+                            "ReviewNote" TEXT NULL,
+                            "ReviewedBy" TEXT NULL,
+                            "ReviewedAt" INTEGER NULL,
+                            "UserId" TEXT NULL,
+                            "Version" INTEGER NOT NULL,
+                            "CreatedAt" INTEGER NOT NULL,
+                            "Deleted" INTEGER NOT NULL
+                        );
+                        CREATE INDEX IF NOT EXISTS "IX_RegistrationApplications_NormalizedUsername" ON "RegistrationApplications" ("NormalizedUsername");
+                        CREATE INDEX IF NOT EXISTS "IX_RegistrationApplications_Status" ON "RegistrationApplications" ("Status");
+                        """, ct);
+                else
+                    await db.Database.ExecuteSqlRawAsync("""
+                        CREATE TABLE IF NOT EXISTS `RegistrationApplications` (
+                            `Id` char(36) CHARACTER SET ascii NOT NULL,
+                            `Username` varchar(2000) NOT NULL,
+                            `NormalizedUsername` varchar(64) NOT NULL,
+                            `DisplayName` varchar(2000) NOT NULL,
+                            `RealName` varchar(2000) NOT NULL,
+                            `Email` varchar(2000) NULL,
+                            `NormalizedEmail` varchar(254) NULL,
+                            `PasswordHash` varchar(2000) NOT NULL,
+                            `Status` varchar(16) NOT NULL,
+                            `ReviewNote` varchar(2000) NULL,
+                            `ReviewedBy` char(36) CHARACTER SET ascii NULL,
+                            `ReviewedAt` bigint NULL,
+                            `UserId` char(36) CHARACTER SET ascii NULL,
+                            `Version` bigint NOT NULL,
+                            `CreatedAt` bigint NOT NULL,
+                            `Deleted` tinyint(1) NOT NULL,
+                            PRIMARY KEY (`Id`),
+                            KEY `IX_RegistrationApplications_NormalizedUsername` (`NormalizedUsername`),
+                            KEY `IX_RegistrationApplications_Status` (`Status`)
+                        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                        """, ct);
+            }
             if (!await Exists(columns))
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE `Members` ADD COLUMN `Listed` BOOLEAN NOT NULL DEFAULT TRUE", ct);
             var reference = sqlite

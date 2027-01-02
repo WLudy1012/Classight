@@ -72,7 +72,7 @@ public sealed class SettingsStore(AppDbContext db, IEventBus events) : ISettings
     }
     private static SecuritySettings Validate(SecuritySettings value)
     {
-        if (value.RegistrationMode is not ("invite" or "closed")) throw ApiException.Validation("registrationMode", "须为 invite 或 closed");
+        if (value.RegistrationMode is not ("invite" or "closed" or "apply")) throw ApiException.Validation("registrationMode", "须为 invite、apply 或 closed");
         if (value.MinPasswordLength is < 12 or > 64 || value.SessionHours is < 1 or > 2160) throw ApiException.Validation("security", "密码最小长度 12–64，会话时长 1–2160 小时");
         return value;
     }

@@ -66,7 +66,7 @@ export interface SitePublic {
     palette: { particle: string; accent: string }
     fontSubsetUrl?: string
   }
-  registrationMode: 'invite' | 'closed'
+  registrationMode: RegistrationMode
   classInfoPublic?: boolean
   apiVersion: string
   features: { mongo: boolean; redis: boolean }
@@ -131,6 +131,43 @@ export interface RegisterRequest {
   password: string
   email?: string
   captcha?: { token: string; randstr?: string }
+}
+
+export type RegistrationMode = 'invite' | 'closed' | 'apply'
+
+export interface RegistrationApplicationRequest {
+  username: string
+  displayName: string
+  realName?: string
+  email?: string
+  password: string
+  captcha?: { token: string; randstr?: string }
+}
+
+export interface RegistrationApplication {
+  id: Uuid
+  username: string
+  displayName: string
+  realName?: string
+  email?: string
+  status: 'pending' | 'approved' | 'rejected'
+  reviewNote?: string | null
+  reviewedBy?: Uuid | null
+  reviewerName?: string | null
+  reviewedAt?: IsoDate | null
+  userId?: Uuid | null
+  createdAt: IsoDate
+  version: number
+}
+
+export interface RegistrationApplicationStatus {
+  id: Uuid
+  username: string
+  displayName: string
+  status: RegistrationApplication['status']
+  reviewNote?: string | null
+  createdAt: IsoDate
+  reviewedAt?: IsoDate | null
 }
 
 export interface SessionInfo {
@@ -270,7 +307,7 @@ export interface AppearanceSettings {
   accentColor: string
 }
 export interface SecuritySettings {
-  registrationMode: 'invite' | 'closed'
+  registrationMode: RegistrationMode
   minPasswordLength: number
   sessionHours: number
   classInfoPublic: boolean

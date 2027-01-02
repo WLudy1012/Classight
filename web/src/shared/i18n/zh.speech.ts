@@ -186,9 +186,10 @@ export const zhSpeech = {
     access: {
       title: '访问与邀请码',
       body: '决定同学如何拿到账号。',
-      registration: '注册方式',
-      invite: '凭邀请码注册',
-      closed: '关闭注册，只由管理员创建',
+    registration: '注册方式',
+    invite: '凭邀请码注册',
+    apply: '申请审核（提交申请，管理员同意后注册）',
+    closed: '关闭注册，只由管理员创建',
       classPublic: '班级信息对访客公开',
       makeInvite: '生成一个邀请码',
       inviteMade: '邀请码',

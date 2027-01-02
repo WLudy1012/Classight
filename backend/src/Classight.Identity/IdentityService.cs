@@ -23,6 +23,10 @@ public record UserSelf(Guid Id, string Username, string DisplayName, string Real
 public record AdminUserView(Guid Id, string Username, string DisplayName, string RealName, string? Email, string? AvatarUrl, string[] Roles, string Status, DateTimeOffset CreatedAt, DateTimeOffset? LastLoginAt, long Version, Guid? MemberId, bool MemberListed, long? MemberVersion, bool CanClaimMember, string Bio, AccountRoster? Roster);
 public record LoginRequest(string Account, string Password, CaptchaProof? Captcha = null);
 public record RegisterRequest(string InviteCode, string Username, string DisplayName, string Password, string? Email, CaptchaProof? Captcha = null, string? RealName = null);
+public record RegistrationApplicationRequest(string Username, string DisplayName, string? RealName, string? Email, string Password, CaptchaProof? Captcha = null);
+public record RegistrationDecisionRequest(string? Note = null, long? Version = null);
+public record RegistrationApplicationView(Guid Id, string Username, string DisplayName, string RealName, string? Email, string Status,
+    string? ReviewNote, Guid? ReviewedBy, string? ReviewerName, DateTimeOffset? ReviewedAt, Guid? UserId, DateTimeOffset CreatedAt, long Version);
 public record ChangePasswordRequest(string? CurrentPassword, string NewPassword);
 public record ProfileRequest(string? DisplayName, string? Bio, string? Email, long? Version, RosterUpdate? Roster = null, string? RealName = null, string? Username = null);
 public record RoleAssignment(Guid[] RoleIds, long? Version);
@@ -94,15 +98,18 @@ public sealed class IdentityService(AppDbContext db, ISiteSettingsReader setting
         !string.IsNullOrEmpty(password) && password.Length <= 128 && !string.IsNullOrEmpty(user.TemporaryPasswordHash)
         && user.TemporaryPasswordExpiresAt > clock.UtcNow
         && hasher.VerifyHashedPassword(user, user.TemporaryPasswordHash, password) != PasswordVerificationResult.Failed;
-    public async Task<User> NewUser(string username, string displayName, string password, string? email, IReadOnlyList<Role> roles, CancellationToken ct, Member? existingMember = null)
+    /// <summary>Hashes a password for storage without creating an account yet (used by registration applications).</summary>
+    public string HashPassword(string password) => hasher.HashPassword(new User(), password);
+    public async Task<User> NewUser(string username, string displayName, string password, string? email, IReadOnlyList<Role> roles, CancellationToken ct, Member? existingMember = null, string? passwordHash = null)
     {
         username = CheckUsername(username);
         email = Input.Email(email);
         var normalized = username.ToUpperInvariant(); var normalizedEmail = email?.ToUpperInvariant();
         if (await db.Users.AnyAsync(x => x.NormalizedUsername == normalized || normalizedEmail != null && x.NormalizedEmail == normalizedEmail, ct)) throw new ApiException(409, "user.already_exists", "用户名或邮箱已被使用");
-        await ValidatePassword(password, ct);
+        if (passwordHash is null) await ValidatePassword(password, ct);
         var user = new User { Username = username, NormalizedUsername = normalized, DisplayName = existingMember?.DisplayName ?? Input.Required(displayName, "displayName", 100), Email = email, NormalizedEmail = normalizedEmail, CreatedAt = clock.UtcNow };
-        SetPassword(user, password);
+        if (passwordHash is null) SetPassword(user, password);
+        else { user.PasswordHash = passwordHash; user.PasswordChangeRequired = false; }
         user.UserRoles = roles.Select(role => new UserRole { User = user, UserId = user.Id, Role = role, RoleId = role.Id }).ToList();
         db.Users.Add(user);
         user.MemberProfile = existingMember ?? PrivateProfile(user);

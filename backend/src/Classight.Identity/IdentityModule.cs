@@ -53,6 +53,48 @@ public sealed class IdentityModule : IModule
             return response;
         });
         auth.MapPost("/refresh", (IdentityService service, HttpContext http, CancellationToken ct) => service.Refresh(http, ct));
+        auth.MapPost("/registration-applications", async (RegistrationApplicationRequest body, IdentityService service, AppDbContext db,
+            ISiteSettingsReader settings, ICaptchaVerification captcha, IClock clock, IEventBus events, HttpContext http, CancellationToken ct) =>
+        {
+            await captcha.Verify(body.Captcha, http, ct);
+            if ((await settings.Get<SecuritySettings>("security", ct)).RegistrationMode != "apply")
+                throw new ApiException(403, "registration.closed", "当前未开放注册申请");
+            var username = IdentityService.CheckUsername(body.Username);
+            var displayName = Input.Required(body.DisplayName, "displayName", 100);
+            var realName = Input.Optional(body.RealName, "realName", 100) ?? "";
+            var email = Input.Email(body.Email);
+            await service.ValidatePassword(body.Password ?? "", ct);
+            var normalized = username.ToUpperInvariant();
+            var normalizedEmail = email?.ToUpperInvariant();
+            if (await db.Users.AnyAsync(x => x.NormalizedUsername == normalized || normalizedEmail != null && x.NormalizedEmail == normalizedEmail, ct))
+                throw new ApiException(409, "user.already_exists", "用户名或邮箱已被使用",
+                    new Dictionary<string, string[]> { ["username"] = ["用户名或邮箱已被使用"] });
+            if (await db.RegistrationApplications.AnyAsync(x => !x.Deleted && x.Status == "pending" &&
+                (x.NormalizedUsername == normalized || normalizedEmail != null && x.NormalizedEmail == normalizedEmail), ct))
+                throw new ApiException(409, "registration.pending_exists", "该用户名或邮箱已有待审核的注册申请",
+                    new Dictionary<string, string[]> { ["username"] = ["该用户名或邮箱已有待审核的注册申请"] });
+            var application = new RegistrationApplication
+            {
+                Username = username, NormalizedUsername = normalized, DisplayName = displayName, RealName = realName,
+                Email = email, NormalizedEmail = normalizedEmail, PasswordHash = service.HashPassword(body.Password!),
+                Status = "pending", CreatedAt = clock.UtcNow,
+            };
+            db.RegistrationApplications.Add(application);
+            await db.SaveChangesAsync(ct);
+            await events.Publish(new("registration.submitted", "RegistrationApplication", application.Id.ToString(), null,
+                new { application.Username, application.DisplayName, application.RealName, application.Email }), ct);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Created($"/api/v1/auth/registration-applications/{application.Id}",
+                new { id = application.Id, status = application.Status, message = "申请已提交，请等待管理员审核" });
+        });
+        auth.MapGet("/registration-applications/{id:guid}", async (Guid id, AppDbContext db, CancellationToken ct) =>
+        {
+            var application = await db.RegistrationApplications.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && !x.Deleted, ct)
+                ?? throw ApiException.NotFound();
+            return Results.Ok(new { id = application.Id, status = application.Status, username = application.Username,
+                displayName = application.DisplayName, reviewNote = application.ReviewNote, createdAt = application.CreatedAt,
+                reviewedAt = application.ReviewedAt });
+        });
         auth.MapGet("/me", async (IdentityService service, CancellationToken ct) => service.Self(await service.RequireUser(ct))).RequireAuthorization();
         auth.MapPost("/logout", async (AppDbContext db, ICurrentUser user, HttpContext http, CancellationToken ct) =>
         {
@@ -346,7 +388,79 @@ public sealed class IdentityModule : IModule
             if (http.Request.Headers.IfMatch.Count > 0) Input.Version(http, null, invite.Version); invite.Deleted = true; await db.SaveChangesAsync(ct);
             await events.Publish(new("invite.deleted", "Invite", id.ToString(), new { invite.Id }, null), ct); return Results.NoContent();
         });
+
+        var applications = endpoints.MapGroup("/api/v1/admin/registration-applications").WithTags("RegistrationApplications");
+        applications.MapGet("", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var query = db.RegistrationApplications.AsNoTracking().Where(x => !x.Deleted);
+            var status = Input.Optional(http.Request.Query["status"], "status", 16);
+            if (!string.IsNullOrEmpty(status))
+            {
+                if (status is not ("pending" or "approved" or "rejected")) throw ApiException.Validation("status", "须为 pending、approved 或 rejected");
+                query = query.Where(x => x.Status == status);
+            }
+            var search = Input.Optional(http.Request.Query["q"], "q", 100);
+            if (!string.IsNullOrEmpty(search))
+            {
+                var needle = search.ToLowerInvariant();
+                query = query.Where(x => x.Username.ToLower().Contains(needle) || x.DisplayName.ToLower().Contains(needle)
+                    || x.RealName.ToLower().Contains(needle) || (x.Email != null && x.Email.ToLower().Contains(needle)));
+            }
+            var (page, size) = Input.Paging(http.Request);
+            var total = await query.CountAsync(ct);
+            var items = await query.OrderByDescending(x => x.CreatedAt).Skip((page - 1) * size).Take(size).ToListAsync(ct);
+            var reviewerIds = items.Where(x => x.ReviewedBy.HasValue).Select(x => x.ReviewedBy!.Value).Distinct().ToArray();
+            var reviewers = reviewerIds.Length == 0 ? new Dictionary<Guid, string>()
+                : await db.Users.Where(x => reviewerIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.DisplayName, ct);
+            return new Page<RegistrationApplicationView>(items.Select(x => ApplicationView(x, reviewers)).ToArray(), total, page, size);
+        }).RequireAuthorization("users.read");
+        applications.MapPost("/{id:guid}/approve", async (Guid id, RegistrationDecisionRequest? body, IdentityService service, AppDbContext db,
+            ICurrentUser current, IClock clock, IEventBus events, HttpContext http, CancellationToken ct) =>
+        {
+            var application = await db.RegistrationApplications.SingleOrDefaultAsync(x => x.Id == id && !x.Deleted, ct) ?? throw ApiException.NotFound();
+            if (application.Status != "pending") throw new ApiException(409, "registration.already_reviewed", "该申请已处理，请刷新列表");
+            Input.Version(http, body?.Version, application.Version);
+            var role = await db.Roles.SingleOrDefaultAsync(x => x.Name == RoleNames.Student && !x.Deleted, ct)
+                ?? throw new ApiException(409, "role.missing", "默认角色「同学」不存在，无法通过申请");
+            var before = new { application.Status };
+            var user = await service.NewUser(application.Username, application.DisplayName, "", application.Email, [role], ct,
+                passwordHash: application.PasswordHash);
+            user.RealName = application.RealName;
+            application.Status = "approved";
+            application.ReviewNote = Input.Optional(body?.Note, "note", 500);
+            application.ReviewedBy = current.Id;
+            application.ReviewedAt = clock.UtcNow;
+            application.UserId = user.Id;
+            application.Version++;
+            await db.SaveChangesAsync(ct);
+            await events.Publish(new("registration.approved", "RegistrationApplication", application.Id.ToString(), before,
+                new { application.Status, application.ReviewNote, application.UserId }, new UserRegistered(user.Id)), ct);
+            await events.Publish(new("user.created", "User", user.Id.ToString(), null, service.Self(user), new UserRegistered(user.Id)), ct);
+            return Results.Ok(new { application = ApplicationView(application, new Dictionary<Guid, string>()), user = service.Admin(user) });
+        }).RequireAuthorization("users.manage");
+        applications.MapPost("/{id:guid}/reject", async (Guid id, RegistrationDecisionRequest? body, AppDbContext db, ICurrentUser current,
+            IClock clock, IEventBus events, HttpContext http, CancellationToken ct) =>
+        {
+            var application = await db.RegistrationApplications.SingleOrDefaultAsync(x => x.Id == id && !x.Deleted, ct) ?? throw ApiException.NotFound();
+            if (application.Status != "pending") throw new ApiException(409, "registration.already_reviewed", "该申请已处理，请刷新列表");
+            Input.Version(http, body?.Version, application.Version);
+            var before = new { application.Status };
+            application.Status = "rejected";
+            application.ReviewNote = Input.Optional(body?.Note, "note", 500);
+            application.ReviewedBy = current.Id;
+            application.ReviewedAt = clock.UtcNow;
+            application.Version++;
+            await db.SaveChangesAsync(ct);
+            await events.Publish(new("registration.rejected", "RegistrationApplication", application.Id.ToString(), before,
+                new { application.Status, application.ReviewNote }, null), ct);
+            return Results.Ok(new { application = ApplicationView(application, new Dictionary<Guid, string>()) });
+        }).RequireAuthorization("users.manage");
     }
+    private static RegistrationApplicationView ApplicationView(RegistrationApplication application, IReadOnlyDictionary<Guid, string> reviewers) =>
+        new(application.Id, application.Username, application.DisplayName, application.RealName, application.Email, application.Status,
+            application.ReviewNote, application.ReviewedBy,
+            application.ReviewedBy is { } id && reviewers.TryGetValue(id, out var name) ? name : null,
+            application.ReviewedAt, application.UserId, application.CreatedAt, application.Version);
     private static async Task ApplyRole(Role role, RoleRequest body, AppDbContext db, IPermissionCatalog catalog, IdentityService identity, CancellationToken ct)
     {
         var name = Input.Required(body.Name, "name", 64);

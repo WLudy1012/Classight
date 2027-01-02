@@ -208,7 +208,8 @@ app.Use(async (http, next) =>
 {
     if (http.Request.Path.StartsWithSegments("/api/v1"))
     {
-        var strict = http.Request.Path.StartsWithSegments("/api/v1/auth/login") || http.Request.Path.StartsWithSegments("/api/v1/auth/register") || http.Request.Path.StartsWithSegments("/api/v1/auth/password");
+        var strict = http.Request.Path.StartsWithSegments("/api/v1/auth/login") || http.Request.Path.StartsWithSegments("/api/v1/auth/register")
+            || http.Request.Path.StartsWithSegments("/api/v1/auth/registration-applications") || http.Request.Path.StartsWithSegments("/api/v1/auth/password");
         var store = http.RequestServices.GetRequiredService<IRateLimitStore>();
         var limit = app.Configuration.GetValue<int?>(strict ? "RateLimit:AuthPerMinute" : "RateLimit:GeneralPerMinute") ?? (strict ? 10 : 300);
         if (!await store.Take((strict ? "auth:" : "api:") + http.Connection.RemoteIpAddress, limit, TimeSpan.FromMinutes(1), http.RequestAborted))

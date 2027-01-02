@@ -63,6 +63,8 @@ curl -H "Authorization: Bearer $CLASSIGHT_TOKEN" "$CLASSIGHT_ORIGIN/api/v1/me/pr
 |---|---|---|---|---|---|
 | POST `/auth/login` | 登录 | `{account(用户名或邮箱), password}` | `{accessToken, expiresIn, user: UserSelf}` + Set-Cookie 刷新令牌 | 匿名 | M4 |
 | POST `/auth/register` | 邀请码注册 | `{inviteCode, username, displayName, realName?, password, email?}` | 同登录 | 匿名（受 `registrationMode` 限制） | M4 |
+| POST `/auth/registration-applications` | 提交注册申请（`registrationMode=apply` 时开放；仅保存申请与密码哈希，不创建账号） | `{username, displayName, realName?, email?, password, captcha?}` | 201 `{id, status:"pending", message}` | 匿名（受 `registrationMode` 限制） | 3.1.0 |
+| GET `/auth/registration-applications/{id}` | 查询本人注册申请状态（凭提交时返回的随机 id） | — | `{id, status, username, displayName, reviewNote?, createdAt, reviewedAt?}` | 匿名（凭申请 id） | 3.1.0 |
 | POST `/auth/refresh` | 刷新访问令牌（令牌轮换） | Cookie | `{accessToken, expiresIn}` | 匿名（需有效刷新 Cookie） | M4 |
 | POST `/auth/logout` | 注销当前会话，吊销刷新令牌 | — | 204 | 登录 | M4 |
 | POST `/auth/logout-all` | 注销所有设备 | — | 204 | 登录 | M4 |
@@ -149,12 +151,15 @@ curl -H "Authorization: Bearer $CLASSIGHT_TOKEN" "$CLASSIGHT_ORIGIN/api/v1/me/pr
 | GET `/admin/assignable-roles` | 返回当前操作者可授予的权限组 `[{id,name}]`，供账号和邀请码使用 | `users.manage`、`invites.manage` 或 `roles.manage` | M5 |
 | GET `/admin/permissions` | 权限目录（按模块分组） | `roles.manage` | M5 |
 | GET/POST `/admin/invites`、DELETE `/admin/invites/{id}` | 邀请码 `{code, role, maxUses, expiresAt, usedCount}`（`expiresAt` 可省略，省略即永不过期；响应中永不过期的邀请码 `expiresAt` 为 `null`）。列表与删除均只覆盖操作者可授予的角色（`CanGrant`，与 `assignable-roles` 一致）；不可授予角色的邀请码不会出现在响应中 | `invites.manage` | M5 |
+| GET `/admin/registration-applications` | 注册申请列表；支持 `status=pending|approved|rejected`、`q`、分页；返回 `{id, username, displayName, realName, email, status, reviewNote, reviewedBy, reviewerName, reviewedAt, userId, createdAt, version}`（不含密码哈希） | `users.read` | 3.1.0 |
+| POST `/admin/registration-applications/{id}/approve` | 通过申请：校验 `version`，以「同学」角色创建账号并使用申请人提交的密码哈希；用户名/邮箱已被占用时返回 409 `user.already_exists`，申请保持待审核。响应 `{application, user}` | `users.manage` | 3.1.0 |
+| POST `/admin/registration-applications/{id}/reject` | 驳回申请：校验 `version`，可写 `note` 审核说明；申请人可查看后重新申请。响应 `{application}` | `users.manage` | 3.1.0 |
 
 ### 站点设置、审计、系统
 | 方法 路径 | 说明 | 权限 | 里程碑 |
 |---|---|---|---|
 | GET `/admin/settings` | 全部设置分组 | `site.settings.read` | M5 |
-| GET/PUT `/admin/settings/{group}` | 分组读写，`group` ∈ `site`（名称、口号）/`appearance`（粒子档位、配色、元旦主题）/`security`（注册模式、密码策略、会话时长）/`storage`（媒体存储）。写入需带 `version`。外观字段 `newYearTheme` 默认 `auto`（北京时间每年 12 月 26 日至次年 1 月 5 日），可设为 `always` 或 `off` | read / `site.settings.write` | M5 |
+| GET/PUT `/admin/settings/{group}` | 分组读写，`group` ∈ `site`（名称、口号）/`appearance`（粒子档位、配色、元旦主题）/`security`（注册模式 `invite`/`apply`/`closed`、密码策略、会话时长）/`storage`（媒体存储）。写入需带 `version`。外观字段 `newYearTheme` 默认 `auto`（北京时间每年 12 月 26 日至次年 1 月 5 日），可设为 `always` 或 `off` | read / `site.settings.write` | M5 |
 | GET `/admin/audit-logs` | 审计日志（`actor`、`action`、`resourceType`、`from`、`to`、分页） | `audit.read` | M5 |
 | GET `/admin/audit-logs/{id}` | 详情（含变更前后差异） | `audit.read` | M5 |
 | GET `/admin/system/status` | `{version, runtime, uptime, database{provider, healthy, migrationVersion}, mongo{enabled, healthy}, redis{enabled, healthy}}` | `system.read` | M5（Mongo/Redis 状态 M6）|

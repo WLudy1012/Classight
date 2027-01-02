@@ -26,6 +26,9 @@ import type {
   PersonRef,
   RefreshResult,
   RegisterRequest,
+  RegistrationApplication,
+  RegistrationApplicationRequest,
+  RegistrationApplicationStatus,
   PreviewTicket,
   Role,
   SessionInfo,
@@ -58,6 +61,9 @@ export const siteApi = {
 export const authApi = {
   login: (b: LoginRequest) => post<AuthResult>('/auth/login', b),
   register: (b: RegisterRequest) => post<AuthResult>('/auth/register', b),
+  submitRegistrationApplication: (b: RegistrationApplicationRequest) =>
+    post<{ id: Uuid; status: 'pending'; message: string }>('/auth/registration-applications', b),
+  registrationApplication: (id: Uuid) => get<RegistrationApplicationStatus>(`/auth/registration-applications/${id}`),
   /** The mock also returns `user` so the auth store restores a session in one call; the real backend may omit it. */
   refresh: () => post<RefreshResult & { user?: UserSelf }>('/auth/refresh', undefined, { noRefresh: true }),
   logout: () => post<void>('/auth/logout', undefined, { noRefresh: true }),
@@ -132,6 +138,12 @@ export const adminApi = {
   createInvite: (b: { role?: string; maxUses?: number; expiresAt?: string; code?: string }) =>
     post<Invite>('/admin/invites', b),
   deleteInvite: (id: Uuid) => del(`/admin/invites/${id}`),
+  registrationApplications: (q?: PageQuery & { status?: RegistrationApplication['status'] | 'all' }) =>
+    get<Page<RegistrationApplication>>('/admin/registration-applications', q as Q),
+  approveRegistrationApplication: (id: Uuid, b: { version: number; note?: string }) =>
+    post<{ application: RegistrationApplication; user: AdminUser }>(`/admin/registration-applications/${id}/approve`, b),
+  rejectRegistrationApplication: (id: Uuid, b: { version: number; note?: string }) =>
+    post<{ application: RegistrationApplication }>(`/admin/registration-applications/${id}/reject`, b),
 
   // settings / audit / system
   settings: () => get<SettingsEnvelope[]>('/admin/settings'),
