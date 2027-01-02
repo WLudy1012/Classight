@@ -77,6 +77,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     { to: '/spaces', name: t('spaces.title'), icon: 'users' },
     { to: '/class', name: t('console.classInfo'), icon: 'layers' },
     { to: '/center/feedback', name: t('feedback.title'), icon: 'chat' },
+    { to: '/about', name: t('about.title'), icon: 'info', keywords: 'GitHub AGPL 贡献者 contributors' },
     { to: '/center/account', name: text('账户设置', 'Account settings'), icon: 'user' },
     { to: '/center/account/security', name: t('console.security'), icon: 'shield' },
     { to: '/center/account/display', name: t('console.display'), icon: 'sliders' },
@@ -99,6 +100,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
           <div className="workspace__group">{text('班级', 'Class')}</div>
           <Link to="/class"><Icon name="users" /><span>{t('console.classInfo')}</span><Icon name="externalLink" size={13} /></Link>
           <NavLink to="/center/feedback"><Icon name="chat" /><span>{t('feedback.title')}</span></NavLink>
+          <Link to="/about"><Icon name="info" /><span>{t('about.title')}</span><Icon name="externalLink" size={13} /></Link>
           {canAccessAdmin(user) && <a href="/admin/"><Icon name="sliders" /><span>{text('管理后台', 'Administration')}</span><Icon name="externalLink" size={14} /></a>}
       </nav>
       <div className="workspace__side-bottom"><NavLink to="/center/account" className={location.pathname === '/center/identity' ? 'active' : undefined}><Avatar name={user.displayName} src={user.avatarUrl} size={32} /><span><strong>{user.displayName}</strong><small>{text('账户设置', 'Account settings')}</small></span><Icon name="chevronRight" size={15} /></NavLink><Link to="/"><Icon name="arrowLeft" /><span>{text('返回网站首页', 'Website home')}</span></Link></div>

@@ -89,4 +89,6 @@ registerAdminModule({
 
 registerAdminModule({ id: 'plugins', group: 'site', order: 31, label: 'admin.nav.plugins', icon: 'grid', path: 'plugins', permission: 'site.settings.read', element: lazy(() => import('./plugins')) })
 
+registerAdminModule({ id: 'sponsors', group: 'site', order: 33, label: 'about.sponsors', icon: 'star', path: 'sponsors', permission: 'site.settings.read', element: lazy(() => import('./sponsors')) })
+
 registerAdminModule({ id: 'feedback', group: 'site', order: 35, label: 'feedback.admin', icon: 'chat', path: 'feedback', permission: 'feedback.manage', element: lazy(() => import('./feedback')) })

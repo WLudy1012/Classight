@@ -13,6 +13,7 @@
 *.sqlite
 *.sqlite3
 **/config/appsettings*.json
+**/config/contributors.json
 .playwright-cli/
 **/.playwright-cli/
 web/output/

@@ -4,7 +4,15 @@ import { communityEn } from './community'
 
 export const en: Dict = {
   ...communityEn,
+  about: {
+    nav: 'About', siteNav: 'Site navigation', title: 'About Classight',
+    intro: 'Classight is an open-source website for your class. Host it on your own server and choose plugins for timetables, class meetings, blogging and chat.',
+    project: 'Project details', version: 'Running version', license: 'License', repository: 'GitHub repository',
+    developer: 'Developer', sponsors: 'Manage sponsors', contributors: 'Sponsors', login: 'Sign in to see full names and usernames',
+    empty: 'No sponsorships yet', thanks: 'Thank you for supporting Classight financially.', total: 'Total', currency: 'CNY',
+  },
   announcements: { title: 'Noticeboard', description: 'Read announcements from your class' },
+  guess: { title: 'Guess Lab', description: 'Identify blocks and chemical formulas with yes or no questions' },
   chess: { title: 'Chess', description: 'Play a classmate in a live chess game' },
   timetable: { title: 'Timetable', description: 'View lessons and class times by week' },
   center: { title: 'Workspace', description: 'Class activities and everyday tools.', meetingsDescription: 'Sign up, submit slides and track reviews', empty: 'No class features are available yet.' },

@@ -13,9 +13,9 @@ namespace Classight.Chess;
 public sealed class ChessModule : IPluginModule
 {
     public string Name => "Chess";
-    public PluginManifest Manifest => new("chess", "国际象棋", "与班级成员实时对弈，含人机对战（1–9 级）、棋力、计时大厅、Stockfish 19 棋局分析、反作弊复核与外部对局导入", "1.5.0", WorkspacePath: "chess", Permission: "chess.play", Icon: "grid");
+    public PluginManifest Manifest => new("chess", "国际象棋", "班级实时对弈与观战，含人机对战（1–9 级）、棋力、计时大厅、Stockfish 19 棋局分析、反作弊复核与外部对局导入", "1.6.0", WorkspacePath: "chess", Permission: "chess.play", Icon: "grid");
     public IEnumerable<PermissionDefinition> DeclarePermissions() => [
-        new("chess.play", Name, "创建和加入国际象棋对局，导入对局数据"),
+        new("chess.play", Name, "创建、加入和观战国际象棋对局，导入对局数据"),
         new("chess.review", Name, "复核已结束棋局的公平竞赛数据")
     ];
 
@@ -64,6 +64,7 @@ public sealed class ChessModule : IPluginModule
             .RequireAuthorization("chess.review");
         games.MapPost("/{id:guid}/review", (Guid id, [FromServices] ChessDatabase db, [FromServices] FairPlayReview review, CancellationToken ct) => review.Review(db, id, ct))
             .RequireAuthorization("chess.review");
+        games.MapGet("/{id:guid}/spectate", (Guid id, int? after, [FromServices] ChessService svc, CancellationToken ct) => svc.Watch(id, after, ct, spectator: true));
         games.MapGet("/{id:guid}", (Guid id, int? after, [FromServices] ChessService svc, CancellationToken ct) => svc.Watch(id, after, ct));
         games.MapPost("/{id:guid}/join", (Guid id, [FromServices] ChessService svc, CancellationToken ct) => svc.Join(id, ct));
         games.MapPost("/{id:guid}/move", (Guid id, [FromBody] MoveRequest input, [FromServices] ChessService svc, CancellationToken ct) => svc.Play(id, input, ct));

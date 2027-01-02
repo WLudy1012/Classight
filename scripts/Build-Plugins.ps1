@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$')][string]$Version,
-    [ValidateSet('meetings','member-identity','captcha','timetable','blog','chat','chess','announcements')][string[]]$Plugin = @('meetings','member-identity','captcha','timetable','blog','chat','chess','announcements'),
+    [ValidateSet('meetings','member-identity','captcha','timetable','blog','chat','chess','guess','announcements')][string[]]$Plugin = @('meetings','member-identity','captcha','timetable','blog','chat','chess','guess','announcements'),
     [string]$OutputDirectory,
     [string]$DotnetPath
 )
@@ -15,7 +15,7 @@ if (-not $DotnetPath) {
     $local = Join-Path $root $(if ($IsWindows) { '.tools/dotnet/dotnet.exe' } else { '.tools/dotnet/dotnet' })
     $DotnetPath = if (Test-Path -LiteralPath $local) { $local } else { (Get-Command dotnet -ErrorAction Stop).Source }
 }
-$assemblies = @{ meetings = 'Speech'; 'member-identity' = 'MemberIdentity'; captcha = 'Captcha'; timetable = 'Timetable'; blog = 'Blog'; chat = 'Chat'; chess = 'Chess'; announcements = 'Announcements' }
+$assemblies = @{ meetings = 'Speech'; 'member-identity' = 'MemberIdentity'; captcha = 'Captcha'; timetable = 'Timetable'; blog = 'Blog'; chat = 'Chat'; chess = 'Chess'; guess = 'Guess'; announcements = 'Announcements' }
 $work = Join-Path $root ('dist/plugin-build/' + [Guid]::NewGuid().ToString('N'))
 $staging = Join-Path (Split-Path -Parent $destination) ('.classight-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work, $staging -Force | Out-Null

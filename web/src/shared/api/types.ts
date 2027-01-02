@@ -27,6 +27,8 @@ export type Permission =
   | 'blog.read'
   | 'blog.write'
   | 'blog.comment'
+  | 'guess.play'
+  | 'guess.bank.manage'
   | 'chess.play'
   | 'chess.review'
   | 'announcements.read'

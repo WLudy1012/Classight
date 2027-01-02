@@ -353,7 +353,8 @@ export default function HomePage() {
       <header className="home__masthead">
         <span className="home__brand"><span className="classight-mark" aria-hidden />Classight</span>
         {newYear && <div className="new-year-greeting"><b>{newYear}</b>{i18n.language.startsWith('en') ? 'Happy New Year' : '元旦快乐'}</div>}
-        <nav aria-label={t('info.title')}>
+        <nav aria-label={t('about.siteNav')}>
+          <Link className="home__archive-link home__about" to="/about">{t('about.nav')}</Link>
           <Link className="home__archive-link" to="/class">{t('info.title')}</Link>
           <Button variant="ghost" size="sm" icon="globe" data-magnet data-magnet-pad="5"
             onClick={() => setLanguage(otherLang)} aria-label={`${t('common.language')}: ${otherLang === 'en' ? 'English' : '中文'}`}>

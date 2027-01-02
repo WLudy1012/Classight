@@ -133,6 +133,7 @@ export interface DbSetup {
   token: string
 }
 export interface Db {
+  sponsors?: { version: number; items: { userId: string | null; alias: string; amount: number }[] }
   personalSpaces?: Record<string, import('@/features/personal-space/api').SpaceDraft>
   profile: { id: string; motto: L; intro: L; foundedOn: string; coverUrl?: string; version: number }
   members: DbMember[]

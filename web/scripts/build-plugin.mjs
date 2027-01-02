@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { readFile, appendFile, readdir } from 'node:fs/promises'
 
 const [id, target] = process.argv.slice(2)
-if (!['blog', 'chat', 'chess', 'announcements', 'timetable', 'meetings', 'member-identity', 'captcha'].includes(id) || !target)
+if (!['blog', 'chat', 'chess', 'guess', 'announcements', 'timetable', 'meetings', 'member-identity', 'captcha'].includes(id) || !target)
   throw new Error('Expected a plugin ID and an output directory')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const name = 'ClassightUi_' + id.replaceAll('-', '_')

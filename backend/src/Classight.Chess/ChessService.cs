@@ -9,7 +9,7 @@ public sealed record RevisionRequest(int Revision);
 public sealed record BotGameRequest(int Level, string? Side);
 internal sealed record Room(Guid Id, Guid WhiteId, Guid? BlackId, string WhiteName, string? BlackName, string Status, string? Winner,
     int InitialSeconds, int IncrementSeconds, bool Rated, int WhiteRating, int BlackRating, long Updated, string? BotSide = null, int BotLevel = 0);
-internal sealed record LobbyView(IReadOnlyList<Room> Open, IReadOnlyList<Room> Mine, Guid? ActiveId, RatingView Me);
+internal sealed record LobbyView(IReadOnlyList<Room> Open, IReadOnlyList<Room> Mine, Guid? ActiveId, RatingView Me, IReadOnlyList<Room> Live);
 internal sealed record GameView(Room Room, int Revision, string Fen, bool InCheck, string[] Legal, string[] Moves, bool CanClaimDraw,
     long WhiteTimeMs, long BlackTimeMs, long LastMoveAt, long ServerNow, int[] MoveTimes, int InitialSeconds, int IncrementSeconds, bool Rated);
 public sealed record RatingView(int Rating, double Deviation, double Volatility, int Games, int Wins, int Losses, int Draws, int Peak, int? Rank);
@@ -46,16 +46,16 @@ internal sealed class ChessService(ChessDatabase db, AppDbContext users, ICurren
         g.BotSide == "black" ? 0 : g.BlackId is { } black ? ratings.GetValueOrDefault(black)?.Rating ?? 1500 : 1500,
         g.Updated, g.BotSide, g.BotLevel);
 
-    private async Task<GameView> View(ChessGame game, CancellationToken ct)
+    private async Task<GameView> View(ChessGame game, CancellationToken ct, bool spectator = false)
     {
         var p = Position.Parse(game.Fen);
-        var legal = game.Status == "playing" ? p.Legal() : [];
-        var claim = game.Status == "playing" && (p.Halfmoves >= 100 || Repetitions(game, p.RepetitionKey(legal)) >= 3);
+        var legal = !spectator && game.Status == "playing" ? p.Legal() : [];
+        var claim = !spectator && game.Status == "playing" && (p.Halfmoves >= 100 || Repetitions(game, p.RepetitionKey(legal)) >= 3);
         var ratings = await RatingsFor([game.WhiteId, game.BlackId], ct);
         return new(Summary(game, ratings), game.Revision, game.Fen, p.Check, legal.Select(m => m.Code).ToArray(),
             game.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries), claim,
             game.WhiteTimeMs, game.BlackTimeMs, game.LastMoveAt, Now,
-            game.MoveTimes.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x, out var ms) ? ms : 0).ToArray(),
+            spectator ? [] : game.MoveTimes.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x, out var ms) ? ms : 0).ToArray(),
             game.InitialSeconds, game.IncrementSeconds, game.Rated);
     }
 
@@ -66,9 +66,13 @@ internal sealed class ChessService(ChessDatabase db, AppDbContext users, ICurren
         var me = Me;
         var openGames = await db.Games.AsNoTracking().Where(x => x.Status == "waiting" && x.WhiteId != me && x.BotSide == null).OrderByDescending(x => x.Updated).Take(100).ToListAsync(ct);
         var mineGames = await db.Games.AsNoTracking().Where(x => x.WhiteId == me || x.BlackId == me).OrderByDescending(x => x.Updated).Take(25).ToListAsync(ct);
-        var ratings = await RatingsFor(openGames.Select(x => (Guid?)x.WhiteId).Concat(mineGames.SelectMany(x => new Guid?[] { x.WhiteId, x.BlackId })), ct);
+        var live = await db.Games.AsNoTracking()
+            .Where(x => x.Status == "playing" && x.BotSide == null && x.BlackId != null && x.WhiteId != me && x.BlackId != me)
+            .OrderByDescending(x => x.Updated).Take(100).ToListAsync(ct);
+        live.RemoveAll(x => Expired(x) is not null);
+        var ratings = await RatingsFor(openGames.Concat(mineGames).Concat(live).SelectMany(x => new Guid?[] { x.WhiteId, x.BlackId }), ct);
         var my = await MyRating(ct);
-        return new(openGames.Select(x => Summary(x, ratings)).ToList(), mineGames.Select(x => Summary(x, ratings)).ToList(), await Active(ct), my);
+        return new(openGames.Select(x => Summary(x, ratings)).ToList(), mineGames.Select(x => Summary(x, ratings)).ToList(), await Active(ct), my, live.Select(x => Summary(x, ratings)).ToList());
     }
 
     public async Task<RatingView> MyRating(CancellationToken ct)
@@ -204,11 +208,17 @@ internal sealed class ChessService(ChessDatabase db, AppDbContext users, ICurren
         }
     }
 
-    public async Task<GameView> Watch(Guid id, int? after, CancellationToken ct)
+    public async Task<GameView> Watch(Guid id, int? after, CancellationToken ct, bool spectator = false)
     {
         using var subscription = changes.Subscribe(id, out var signal);
         var game = await Read(id, ct);
-        Member(game);
+        if (spectator)
+        {
+            var recentResult = Finished.Contains(game.Status) && game.Updated >= Now - 30 * 60_000L;
+            if (game.BotSide != null || game.BlackId == null || (game.Status != "playing" && !recentResult))
+                throw ApiException.NotFound();
+        }
+        else Member(game);
         if (game.Revision == after && game.Status is "waiting" or "playing")
         {
             // A timed game wakes up when the side to move is about to flag instead of waiting the full long-poll window.
@@ -219,8 +229,12 @@ internal sealed class ChessService(ChessDatabase db, AppDbContext users, ICurren
             catch (TimeoutException) { }
             game = await Read(id, ct);
         }
-        if (game.Status == "playing" && Expired(game) is not null) await FlagTimeout(game.Id, game.Revision, ct);
-        return await View(await Read(id, ct), ct);
+        if (game.Status == "playing" && Expired(game) is not null)
+        {
+            await FlagTimeout(game.Id, game.Revision, ct);
+            game = await Read(id, ct);
+        }
+        return await View(game, ct, spectator);
     }
 
     /// <summary>Time left for the side to move, or null when the game is untimed.</summary>

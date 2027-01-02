@@ -343,6 +343,64 @@ const routes: [string, string, Handler][] = []
 const route = (m: string, p: string, h: Handler) => routes.push([m, p, h])
 
 /* site */
+function sponsorRecords() {
+  const db = getDb()
+  return db.sponsors ??= {
+    version: 0,
+    items: [
+      { userId: db.users.find(u => u.username === 'student')?.id ?? null, alias: '小林', amount: 10 },
+      { userId: null, alias: '小陈', amount: 45 },
+    ],
+  }
+}
+
+function sponsorView(ctx: Ctx, admin: boolean) {
+  const db = getDb()
+  const { version, items } = sponsorRecords()
+  const viewer = ctx.headers.Authorization ? currentUser(ctx) : null
+  const show = admin ? viewer && rolePermissions(viewer.roles).includes('users.read') : viewer || db.settings.security.classInfoPublic
+  const rows = items.map(item => {
+    const listed = admin || db.members.some(m => m.listed && m.linkedUserId === item.userId)
+    const user = show && listed ? db.users.find(u => u.id === item.userId && u.status === 'active') : null
+    return {
+      ...(admin ? item : {}), amount: item.amount,
+      name: user?.realName || (admin && user?.displayName) || item.alias, username: user?.username ?? null,
+    }
+  })
+  return admin ? { version, items: rows } : rows
+}
+
+route('GET', '/site/contributors', ctx => sponsorView(ctx, false))
+route('GET', '/admin/contributors', ctx => {
+  need(ctx, 'site.settings.read')
+  return sponsorView(ctx, true)
+})
+route('PUT', '/admin/contributors', ctx => {
+  const actor = need(ctx, 'site.settings.read', 'site.settings.write')
+  const old = sponsorRecords()
+  const { items, version } = ctx.body as typeof old
+  if (old.version !== version) throw ApiError.from(409, 'resource.version_mismatch', 'Sponsors changed elsewhere')
+  if (!Array.isArray(items) || items.length > 200) throw ApiError.from(400, 'validation.failed', 'Invalid sponsor list')
+  const ids = new Set<string>()
+  const next = items.map(({ userId, alias, amount }) => {
+    if (!alias?.trim() || alias.trim().length > 40 || !Number.isFinite(amount) || amount < 0.01 || amount > 1000000 || Number(amount.toFixed(2)) !== amount)
+      throw ApiError.from(400, 'validation.failed', 'Invalid name or amount')
+    if (userId) {
+      if (ids.has(userId)) throw ApiError.from(400, 'validation.failed', 'Duplicate account')
+      if (!old.items.some(item => item.userId === userId)) {
+        need(ctx, 'users.read')
+        if (!getDb().users.some(u => u.id === userId && u.status === 'active')) throw ApiError.from(400, 'validation.failed', 'Invalid account')
+      }
+      ids.add(userId)
+    }
+    return { userId: userId ?? null, alias: alias.trim(), amount }
+  })
+  getDb().sponsors = { version: version + 1, items: next }
+  audit(actor, 'settings.updated', 'Setting', 'about:sponsors', '赞助者名单已更新')
+  persist()
+  return sponsorView(ctx, true)
+})
+
 route('GET', '/site/public', (): SitePublic => {
   const s = getDb().settings
   return {

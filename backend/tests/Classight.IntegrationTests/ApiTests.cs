@@ -68,6 +68,36 @@ public sealed class ApiTests
         var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement; Assert.Equal(code, json.GetProperty("code").GetString()); Assert.False(string.IsNullOrWhiteSpace(json.GetProperty("traceId").GetString())); Assert.True(json.TryGetProperty("errors", out _));
     }
     [Fact]
+    public async Task Sponsors_require_permission_and_support_ordered_versioned_updates()
+    {
+        await using var app = new ApiFactory(installPlugins: false);
+        using var visitor = app.Client();
+        using var admin = app.Client();
+        var login = await Login(admin);
+        Bearer(admin, login.Token);
+        const string manage = "/api/v1/admin/contributors";
+        const string about = "/api/v1/site/contributors";
+        await AssertProblem(await visitor.GetAsync(manage), HttpStatusCode.Unauthorized, "auth.token_invalid");
+        var initial = await Json(await admin.GetAsync(manage));
+        var version = initial.GetProperty("version").GetInt64();
+        var a = new { userId = (Guid?)login.User.GetProperty("id").GetGuid(), alias = "A", amount = 10.50m };
+        var b = new { userId = (Guid?)null, alias = "B", amount = 12m };
+        await AssertProblem(await admin.PutAsJsonAsync(manage, new { version, items = new[] { a, a } }), HttpStatusCode.BadRequest, "validation.failed");
+        await AssertProblem(await admin.PutAsJsonAsync(manage, new { version, items = new[] { new { alias = "X", amount = 1.001m } } }), HttpStatusCode.BadRequest, "validation.failed");
+        var saved = await Json(await admin.PutAsJsonAsync(manage, new { version, items = new[] { a, b } }));
+        Assert.Equal("admin", saved.GetProperty("items")[0].GetProperty("username").GetString());
+        await AssertProblem(await admin.PutAsJsonAsync(manage, new { version, items = new[] { b } }), HttpStatusCode.Conflict, "resource.version_mismatch");
+        var response = await visitor.GetAsync(about);
+        var published = await Json(response);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal(10.50m, published[0].GetProperty("amount").GetDecimal());
+        Assert.False(published[0].TryGetProperty("userId", out _));
+        var updated = await Json(await admin.PutAsJsonAsync(manage, new { version = saved.GetProperty("version"), items = new[] { b, a } }));
+        Assert.Equal("B", (await Json(await visitor.GetAsync(about)))[0].GetProperty("name").GetString());
+        await Json(await admin.PutAsJsonAsync(manage, new { version = updated.GetProperty("version"), items = Array.Empty<object>() }));
+        Assert.Equal(0, (await Json(await visitor.GetAsync(about))).GetArrayLength());
+    }
+    [Fact]
     public async Task Directory_filters_treat_names_as_data_and_validate_sort_and_filter_limits()
     {
         await using var app = new ApiFactory(installPlugins: false);

@@ -10,6 +10,7 @@ const labels: Record<string, [string, string]> = {
   'blog.write': ['撰写与发布文章', 'Write and publish articles'], 'blog.comment': ['发表评论', 'Post comments'],
   'blog.moderate': ['管理文章和评论', 'Moderate articles and comments'], 'chat.read': ['阅读聊天记录', 'Read messages'],
   'chat.send': ['发送消息', 'Send messages'], 'chat.moderate': ['管理消息', 'Moderate messages'],
+  'guess.play': ['参与猜方块和猜化学式', 'Play guessing games'], 'guess.bank.manage': ['管理默认和自定义题库', 'Manage default and custom question banks'],
   'chess.play': ['参与棋局', 'Play chess'], 'chess.review': ['复核对局', 'Review games'],
   'announcements.read': ['阅读公告', 'Read announcements'], 'announcements.manage': ['管理公告', 'Manage announcements'],
   'speech.participate': ['参与班会', 'Participate in meetings'], 'speech.manage': ['管理班会', 'Manage meetings'],
@@ -21,6 +22,7 @@ const categories = [
   { prefixes: ['class', 'content', 'media'], labels: ['班级与资料', 'Class and content'] },
   { prefixes: ['site', 'system', 'audit', 'feedback'], labels: ['站点与运维', 'Site operations'] },
   { prefixes: ['blog'], labels: ['班级博客', 'Class blog'] }, { prefixes: ['chat'], labels: ['班级聊天', 'Class chat'] },
+  { prefixes: ['guess'], labels: ['猜谜实验室', 'Guess Lab'] },
   { prefixes: ['chess'], labels: ['国际象棋', 'Chess'] }, { prefixes: ['announcements'], labels: ['公告栏', 'Noticeboard'] },
   { prefixes: ['speech'], labels: ['班会', 'Class meetings'] }, { prefixes: ['timetable'], labels: ['课程表', 'Timetable'] },
 ]

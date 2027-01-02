@@ -52,6 +52,7 @@ const PATHS = {
   file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   chat: 'M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h7',
   announcement: 'M3 9h6l10-5v15L9 14H3zM6 14l1 6h3l-1-6M9 9v5',
+  guess: 'M12 2 3 7v10l9 5 9-5V7l-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
   chess: 'M5 20h14v2H5zM7 17c0-3 2-5 5-7l-4 2-3-2 6-7 1-2 2 3c3 1 4 4 4 7v6zM11 7h.1',
   presentation: 'M3 4h18M5 4v11h14V4M12 15v5M8 20h8',
   team: 'M12 11a3 3 0 100-6 3 3 0 000 6zM7 20c0-3 2.2-5 5-5s5 2 5 5M4.5 11.5a2.4 2.4 0 110-4.8M19.5 11.5a2.4 2.4 0 100-4.8',

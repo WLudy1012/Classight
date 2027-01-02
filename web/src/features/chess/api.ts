@@ -47,7 +47,7 @@ export interface Rating {
   peak: number
   rank?: number | null
 }
-export interface Lobby { open: Room[]; mine: Room[]; activeId: string | null; me: Rating }
+export interface Lobby { live?: Room[]; open: Room[]; mine: Room[]; activeId: string | null; me: Rating }
 export interface LeaderboardEntry { rank: number; userId: string; name: string; rating: number; deviation: number; games: number; wins: number; losses: number; draws: number }
 export interface AntiCheatSide {
   score: number
@@ -143,6 +143,7 @@ export const chess = {
   analyze: (fen: string, options: { depth?: number; multiPv?: number } = {}, signal?: AbortSignal) =>
     post<AnalysisResult>(`${base}/analysis`, { fen, depth: options.depth, multiPv: options.multiPv }, { signal }),
   join: (id: string) => post<Game>(`${path}/${id}/join`),
+  spectate: (id: string, after: number | undefined, signal: AbortSignal) => get<Game>(`${path}/${id}/spectate`, { after }, signal),
   watch: (id: string, after: number | undefined, signal: AbortSignal) => get<Game>(`${path}/${id}`, { after }, signal),
   play: (id: string, revision: number, move: string) => post<Game>(`${path}/${id}/move`, { revision, move }),
   leave: (id: string, revision: number) => post<Game>(`${path}/${id}/leave`, { revision }),

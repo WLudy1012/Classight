@@ -2,7 +2,15 @@ import { zhSpeech } from './zh.speech'
 import { communityZh } from './community'
 export const zh = {
   ...communityZh,
+  about: {
+    nav: '关于', siteNav: '站点导航', title: '关于 Classight',
+    intro: 'Classight 是一个开源的班级网站。班级可以在自己的服务器上部署它，按需启用课程表、班会、博客和聊天等插件。',
+    project: '项目信息', version: '当前版本', license: '开源许可', repository: 'GitHub 仓库',
+    developer: '开发者', sponsors: '赞助者管理', contributors: '赞助者', login: '登录查看真实姓名和账号',
+    empty: '暂无赞助记录', thanks: '感谢大家为 Classight 提供资金支持。', total: '合计', currency: '元',
+  },
   announcements: { title: '公告栏', description: '查看班级通知和置顶公告' },
+  guess: { title: '猜谜实验室', description: '猜方块、猜化学式，用是非问题找出答案' },
   chess: { title: '国际象棋', description: '创建棋局，邀请同学实时对弈' },
   timetable: { title: '课程表', description: '查看每周课程与上课时间' },
   center: { title: '工作台', description: '班级活动与常用工具。', meetingsDescription: '报名班会、提交课件与查看审核进度', empty: '暂时没有可用的班级功能。' },

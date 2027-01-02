@@ -7,7 +7,7 @@ namespace Classight.Api;
 
 public static class DatabaseBootstrap
 {
-    private static readonly string[] ClassPermissions = ["blog.read", "blog.write", "blog.comment", "chat.read", "chat.send", "chess.play", "announcements.read"];
+    private static readonly string[] ClassPermissions = ["blog.read", "blog.write", "blog.comment", "chat.read", "chat.send", "chess.play", "guess.play", "announcements.read"];
     private static readonly string[] StudentPermissions = ["media.upload", "speech.participate", .. ClassPermissions];
     private static readonly string[] CommitteePermissions =
         ["blog.moderate", "chat.moderate", "announcements.manage", "feedback.manage", "chess.review", "speech.manage", "timetable.manage", "class.profile.write", "class.timeline.manage"];

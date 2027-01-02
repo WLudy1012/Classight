@@ -1,9 +1,17 @@
 import { useTranslation } from 'react-i18next'
 
 const zh = {
+  previewLine: '演示主变', watchExpired: '此对局暂不可观战，或已结束超过 30 分钟。', watchWindow: '终局后 30 分钟内可通过观战链接回看。',
+  liveGames: '实时观战', spectate: '观战', watching: '正在观战', live: '直播中', returnLive: '回到直播', history: '回看中',
+  shareWatch: '复制观战链接', noLive: '暂无可观战的双人对局。', copyFailed: '复制失败，请检查剪贴板权限',
+  firstMove: '回到开局', lastMove: '最后一步', prevMove: '上一步', nextMove: '下一步', autoPlay: '自动播放', pause: '暂停',
+  variation: '试走变化', mainLine: '回到原谱', moveHint: '左右键逐步回看，Home / End 跳到首尾', report: '整局报告',
+  nextError: '下一处失误', noErrors: '未发现明显失误', exportPgn: '导出 PGN', selectSource: '载入', invalidRecord: '棋谱中含有无法还原的着法',
+  whiteEdge: '白优', blackEdge: '黑优', equal: '均势', showArrow: '最佳着法箭头', sourceUnavailable: '这盘棋尚未结束',
+  reportHint: '逐步评估棋谱，点击曲线或着法评价可定位关键局面。', sourceHint: '可载入已结束的对局、导入棋谱或自定义 FEN。',
   title: '国际象棋', create: '创建棋局', resume: '继续棋局', open: '等待加入', mine: '我的棋局', join: '执黑加入',
   tabs: { lobby: '大厅', analysis: '分析', import: '对局导入', review: '复盘', label: '国际象棋页面导航' },
-  lobbySubtitle: '选择用时开始对局，或应战大厅里等待的同学。', activeGameHint: '你有一局尚未结束，先回去继续吧。', ratingStartHint: '完成第一盘计分对局后显示棋力。', waitingHint: '等待对手加入；同学会在大厅看到这盘棋。',
+  lobbySubtitle: '创建棋局、接受挑战或实时观战。', activeGameHint: '你有一局尚未结束，先回去继续吧。', ratingStartHint: '完成第一盘计分对局后显示棋力。', waitingHint: '等待对手加入；同学会在大厅看到这盘棋。',
   aiTitle: '人机对战', aiLevel: '难度', aiLevelName: '等级 {{n}}', aiSide: '我执', aiWhite: '我执白', aiBlack: '我执黑', aiStart: '开始人机对战',
   aiPartial: '当前引擎只支持部分等级。1–8 级使用 Fairy-Stockfish，9 级使用 Stockfish 19；请联系管理员检查引擎配置。',
   aiUnavailable: '人机对战暂不可用。请管理员检查服务器的 Stockfish 或 Fairy-Stockfish 配置。',
@@ -52,7 +60,7 @@ const zh = {
   averageMs: '{{n}} 毫秒', screening: '用时筛查', reviewNoEngine: '反作弊筛查结果仅在完成引擎复核后给出。',
 
   // board analysis
-  analysisTitle: '棋局分析', analysisHelp: '在棋盘上自由走子与回退，查看引擎评估、最佳着法箭头与多路候选主变；可载入自己的对局或导入棋谱进行整局分析。',
+  analysisTitle: '棋局分析', analysisHelp: '自由试走，比较候选着法，回看关键局面。',
   analysisStart: '起始局面', analysisLoadGame: '我的对局', analysisLoadImport: '导入的对局', analysisLoad: '载入', analysisSource: '选择局面来源',
   analysisEmptyGames: '暂无可载入的对局', analysisLoadFen: '载入 FEN', analysisFenPlaceholder: '粘贴 FEN 局面…', analysisInvalidFen: 'FEN 局面无效', analysisLoadFenHint: '也可以直接粘贴 FEN 加载任意局面',
   analysisReset: '重置', analysisUndo: '撤销', analysisRedo: '重做', analysisFlip: '翻转棋盘', analysisCopyFen: '复制 FEN', analysisCopied: '已复制',
@@ -69,9 +77,17 @@ const zh = {
 }
 
 const en: typeof zh = {
+  previewLine: 'Play line', watchExpired: 'This game is unavailable or ended more than 30 minutes ago.', watchWindow: 'Spectator links stay available for 30 minutes after the game.',
+  liveGames: 'Live games', spectate: 'Watch', watching: 'Spectating', live: 'Live', returnLive: 'Back to live', history: 'Replay',
+  shareWatch: 'Copy spectator link', noLive: 'No live two-player games right now.', copyFailed: 'Clipboard unavailable',
+  firstMove: 'Go to start', lastMove: 'Last move', prevMove: 'Previous move', nextMove: 'Next move', autoPlay: 'Play', pause: 'Pause',
+  variation: 'Variation', mainLine: 'Return to main line', moveHint: 'Use ← / → to step and Home / End to jump', report: 'Report',
+  nextError: 'Next mistake', noErrors: 'No clear mistakes', exportPgn: 'Export PGN', selectSource: 'Load', invalidRecord: 'Some moves could not be replayed',
+  whiteEdge: 'White leads', blackEdge: 'Black leads', equal: 'Equal', showArrow: 'Best move arrow', sourceUnavailable: 'This game is still in progress',
+  reportHint: 'Analyse each move, then select a point on the graph or a move category to revisit a position.', sourceHint: 'Load a finished game, imported score or custom FEN.',
   title: 'Chess', create: 'Create game', resume: 'Resume game', open: 'Open seats', mine: 'My games', join: 'Join as Black',
   tabs: { lobby: 'Lobby', analysis: 'Analysis', import: 'Import games', review: 'Review', label: 'Chess navigation' },
-  lobbySubtitle: 'Pick a time control to start, or accept a challenge waiting in the lobby.', activeGameHint: 'You have an unfinished game — head back and continue.', ratingStartHint: 'Your rating appears after your first rated game.', waitingHint: 'Waiting for an opponent to join from the lobby.',
+  lobbySubtitle: 'Create a game, accept a challenge or watch live.', activeGameHint: 'You have an unfinished game — head back and continue.', ratingStartHint: 'Your rating appears after your first rated game.', waitingHint: 'Waiting for an opponent to join from the lobby.',
   aiTitle: 'Play the computer', aiLevel: 'Level', aiLevelName: 'Level {{n}}', aiSide: 'I play', aiWhite: 'White', aiBlack: 'Black', aiStart: 'Play vs computer',
   aiPartial: 'Some levels are unavailable. Levels 1–8 use Fairy-Stockfish and level 9 uses Stockfish 19; ask an administrator to check the engines.',
   aiUnavailable: 'Computer play is unavailable. Ask an administrator to check Stockfish or Fairy-Stockfish.',
@@ -117,7 +133,7 @@ const en: typeof zh = {
   averageMs: '{{n}} ms', screening: 'Timing screening', reviewNoEngine: 'Anti-cheat screening is reported once the engine review completes.',
 
   // board analysis
-  analysisTitle: 'Analysis board', analysisHelp: 'Move freely and step back through variations while seeing engine evaluations, best-move arrows and multiple principal lines. Load your games or imported PGNs for full-game analysis.',
+  analysisTitle: 'Analysis board', analysisHelp: 'Explore variations and review key moves.',
   analysisStart: 'Starting position', analysisLoadGame: 'My games', analysisLoadImport: 'Imported games', analysisLoad: 'Load', analysisSource: 'Position source',
   analysisEmptyGames: 'No games to load yet', analysisLoadFen: 'Load FEN', analysisFenPlaceholder: 'Paste a FEN position…', analysisInvalidFen: 'Invalid FEN position', analysisLoadFenHint: 'You can also paste a FEN to analyse any position',
   analysisReset: 'Reset', analysisUndo: 'Undo', analysisRedo: 'Redo', analysisFlip: 'Flip board', analysisCopyFen: 'Copy FEN', analysisCopied: 'Copied',

@@ -200,4 +200,5 @@ a.t-button { text-decoration: none; }
 .tool-mark[data-tool="announcements"] { color: #b5560e; background: #fff1df; }
 .tool-mark[data-tool="blog"] { color: #6850b9; background: #f1edff; }
 .tool-mark[data-tool="chat"] { color: #00728c; background: #e3f6fb; }
+.tool-mark[data-tool="guess"] { color: #13665a; background: #dcf4ef; }
 .tool-mark[data-tool="chess"] { color: #465785; background: #ecf0f8; }

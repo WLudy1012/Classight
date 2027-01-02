@@ -1,11 +1,10 @@
 import { pluginComponent } from '@/shared/plugin-client'
 import { lazy, Suspense, useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { RequireAuth } from '@/features/auth/guards'
 import { useAuth } from '@/features/auth/store'
-import { setupApi } from '@/shared/api'
+import { useSetupStatus } from '@/shared/setupStatus'
 import { Spinner, ToastHost, toast } from '@/shared/ui'
 import { NotFoundPage } from './NotFound'
 import ClassCenter, { getClassCenterPlugins, LegacyPluginRoute } from '@/features/class-center/ClassCenter'
@@ -14,6 +13,7 @@ const HomePage = lazy(() => import('@/features/home/HomePage'))
 const LoginPage = lazy(() => import('@/features/auth/AuthPages').then((m) => ({ default: m.LoginPage })))
 const RegisterPage = lazy(() => import('@/features/auth/AuthPages').then((m) => ({ default: m.RegisterPage })))
 const ClassPage = lazy(() => import('@/features/class-info/ClassPage'))
+const AboutPage = lazy(() => import('@/features/about/AboutPage'))
 const DownloadPage = lazy(() => import('@/features/download/DownloadPage'))
 const WorkspaceShell = lazy(() => import('./WorkspaceShell'))
 const SetupPage = lazy(() => import('@/features/setup/SetupPage'))
@@ -45,8 +45,6 @@ function SessionWatcher() {
   return null
 }
 
-export const setupKey = ['setup', 'status'] as const
-
 function LegacyConsoleRoute() {
   const location = useLocation()
   const path = location.pathname === '/console/profile' ? '/center/account'
@@ -64,7 +62,7 @@ function SetupGate() {
   const nav = useNavigate()
   const authStatus = useAuth((s) => s.status)
   const user = useAuth((s) => s.user)
-  const q = useQuery({ queryKey: setupKey, queryFn: setupApi.status, retry: false, staleTime: 30_000, refetchOnWindowFocus: false })
+  const q = useSetupStatus()
   const s = q.data
   useEffect(() => {
     if (!s || loc.pathname.startsWith('/setup')) return
@@ -97,6 +95,7 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/class" element={<ClassPage />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="/download" element={<DownloadPage />} />
           <Route path="/setup" element={<SetupPage />} />
           <Route path="/meetings/display" element={<MeetingDisplayPage />} />

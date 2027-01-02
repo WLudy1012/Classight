@@ -131,6 +131,7 @@ public sealed class SiteAdminModule : IModule
     }
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
+        ContributorList.Map(endpoints);
         endpoints.MapGet("/api/v1/site/public", async (ISiteSettingsReader settings, IConfiguration config, ICacheService cache, CancellationToken ct) => await cache.Get("site:public", async token =>
         {
             var site = await settings.Get<SiteSettings>("site", token); var appearance = await settings.Get<AppearanceSettings>("appearance", token); var security = await settings.Get<SecuritySettings>("security", token);

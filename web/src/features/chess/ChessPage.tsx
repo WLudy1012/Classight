@@ -12,9 +12,11 @@ import { AppearanceButton } from './AppearanceButton'
 import { ImportPanel } from './ImportPanel'
 import { ReviewPanel } from './ReviewPanel'
 import { AnalysisPanel } from './AnalysisPanel'
+import { MoveTimeline, Transport } from './MoveTimeline'
 import { replay } from './rules'
 import { useWords, type Words } from './words'
 import './chess.css'
+import './analysis.css'
 
 function message(error: unknown) {
   return isApiError(error) && (error.status === 409 || error.code.startsWith('chess.engine_')) ? error.message : errorMessage(error)
@@ -51,21 +53,27 @@ export default function ChessPage() {
   const canReview = useCan('chess.review')
   const [search, setSearch] = useSearchParams()
   const w = useWords()
-  const id = search.get('game')
+  const watching = search.get('watch')
+  const id = watching || search.get('game')
+  const source = search.get('source')
   useDocumentTitle(w.title)
   const requested = search.get('view')
   const view: HubView = requested === 'analysis' ? 'analysis' : requested === 'import' ? 'import' : requested === 'review' && canReview ? 'review' : 'lobby'
 
-  function go(next: { id?: string; view?: HubView }) {
+  function go(next: { id?: string; spectator?: boolean; view?: HubView; source?: string }) {
     const params = new URLSearchParams(search)
     params.delete('game')
     params.delete('view')
-    if (next.id) params.set('game', next.id)
+    params.delete('watch')
+    params.delete('source')
+    if (next.id) params.set(next.spectator ? 'watch' : 'game', next.id)
+    if (next.source) params.set('source', next.source)
     if (next.view && next.view !== 'lobby') params.set('view', next.view)
     setSearch(params)
   }
 
-  if (id) return <div className="chess-page chess-page--match"><Match key={`${userId}/${id}`} id={id} me={userId} back={() => go({})} w={w} /></div>
+  if (id) return <div className="chess-page chess-page--match"><Match key={`${userId}/${id}/${!!watching}`} id={id} spectator={!!watching}
+    analyze={() => go({ view: 'analysis', source: `${watching ? 'watch' : 'game'}:${id}` })} me={userId} back={() => go({})} w={w} /></div>
 
   const tabs: { id: HubView; label: string }[] = [
     { id: 'lobby', label: w.tabs.lobby },
@@ -86,15 +94,15 @@ export default function ChessPage() {
         <AppearanceButton w={w} />
       </div>
     </header>
-    {view === 'analysis' ? <AnalysisPanel me={userId} w={w} />
-      : view === 'import' ? <ImportPanel me={userId} w={w} />
+    {view === 'analysis' ? <AnalysisPanel key={source} initialSource={source} me={userId} w={w} />
+      : view === 'import' ? <ImportPanel me={userId} w={w} onAnalyze={id => go({ view: 'analysis', source: `import:${id}` })} />
       : view === 'review' ? <div className="chess-review-page"><ReviewPanel me={userId} w={w} /></div>
-        : <Lobby me={userId} onOpen={gameId => go({ id: gameId })} w={w} />}
+        : <Lobby me={userId} onOpen={(gameId, spectator) => go({ id: gameId, spectator })} w={w} />}
     <a className="chess-notices" href="/api/v1/plugins/chess/ui/notices.txt" target="_blank" rel="noreferrer">{w.notices}</a>
   </div>
 }
 
-function Lobby({ me, onOpen, w }: { me?: string; onOpen: (id: string) => void; w: Words }) {
+function Lobby({ me, onOpen, w }: { me?: string; onOpen: (id: string, spectator?: boolean) => void; w: Words }) {
   const cache = useQueryClient()
   const [preset, setPreset] = useState<string>('10+0')
   const [rated, setRated] = useState(true)
@@ -179,6 +187,19 @@ function Lobby({ me, onOpen, w }: { me?: string; onOpen: (id: string) => void; w
         </section>
 
         <section className="chess-panel">
+          <div className="chess-panel__head"><h2>{w.liveGames}</h2><span className="chess-count">{lobby.live?.length ?? 0}</span></div>
+          {lobby.live?.length ? <ul className="chess-rows">{lobby.live.map(room => <li key={room.id}>
+            <span className="chess-rows__main">
+              <span className="chess-rows__who"><i className="chess-color" data-white /><strong>{room.whiteName}</strong><small>{room.whiteRating}</small>
+                <span className="muted">{w.versus}</span><i className="chess-color" /><strong>{room.blackName}</strong><small>{room.blackRating}</small></span>
+              <span className="chess-chips"><span className="chess-live">{w.live}</span><span className="chess-chip">{timeControlLabel(room.initialSeconds, room.incrementSeconds, w)}</span>
+                <span className="chess-chip">{room.rated ? w.rated : w.casual}</span></span>
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => onOpen(room.id, true)}>{w.spectate}</Button>
+          </li>)}</ul> : <p className="muted chess-empty">{w.noLive}</p>}
+        </section>
+
+        <section className="chess-panel">
           <div className="chess-panel__head"><h2>{w.mine}</h2>{!!lobby.mine.length && <span className="chess-count">{lobby.mine.length}</span>}</div>
           {lobby.mine.length ? <ul className="chess-rows">{lobby.mine.map(room => <li key={room.id}>
             <span className="chess-rows__main">
@@ -218,11 +239,15 @@ function RatingSummary({ rating, w }: { rating: Rating; w: Words }) {
   </div>
 }
 
-function useGame(id: string) {
+function useGame(id: string, spectator: boolean) {
   const [game, setGame] = useState<Game>()
   const [error, setError] = useState<unknown>()
   const [retry, setRetry] = useState(0)
-  const update = useCallback((next: Game) => setGame(old => old && old.revision >= next.revision ? old : next), [])
+  const update = useCallback((next: Game) => setGame(old => {
+    if (!old || next.revision > old.revision) return next
+    if (next.revision < old.revision || next.serverNow <= old.serverNow) return old
+    return { ...old, serverNow: next.serverNow }
+  }), [])
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -230,7 +255,7 @@ function useGame(id: string) {
     let timer: ReturnType<typeof setTimeout>
     async function watch() {
       try {
-        const latest = await chess.watch(id, after, signal)
+        const latest = await (spectator ? chess.spectate : chess.watch)(id, after, signal)
         if (signal.aborted) return
         update(latest)
         setError(undefined)
@@ -246,7 +271,7 @@ function useGame(id: string) {
     }
     void watch()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [id, retry, update])
+  }, [id, retry, update, spectator])
   return { game, update, error, refresh: () => setRetry(n => n + 1) }
 }
 
@@ -264,8 +289,19 @@ function PlayerBar({ side, name, rating, clock, active, low, you, bot, timed, ar
   </div>
 }
 
-function Match({ id, me, back, w }: { id: string; me?: string; back: () => void; w: Words }) {
-  const { game, update, error, refresh } = useGame(id)
+function Match({ id, me, back, w, spectator, analyze }: { id: string; spectator: boolean; analyze: () => void; me?: string; back: () => void; w: Words }) {
+  const { game, update, error, refresh } = useGame(id, spectator)
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white')
+  const [rewind, setRewind] = useState<number | null>(null)
+  const [shared, setShared] = useState('')
+  async function share() {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('game')
+    url.searchParams.set('watch', id)
+    try { await navigator.clipboard.writeText(url.href); setShared(w.analysisCopied) }
+    catch { setShared(w.copyFailed) }
+    window.setTimeout(() => setShared(''), 2000)
+  }
   const [confirm, setConfirm] = useState<number>()
   const [tick, setTick] = useState(() => Date.now())
   const [receivedAt, setReceivedAt] = useState(() => Date.now())
@@ -274,13 +310,19 @@ function Match({ id, me, back, w }: { id: string; me?: string; back: () => void;
     onSuccess: updated => { update(updated); setConfirm(undefined) },
     onError: () => { setConfirm(undefined); refresh() },
   })
+  const unavailable = spectator && isApiError(error) && error.status === 404
   const room = game?.room
-  const side = room?.whiteId === me ? 'white' : 'black'
+  const side = spectator ? orientation : room?.whiteId === me ? 'white' : 'black'
   const top: 'white' | 'black' = side === 'white' ? 'black' : 'white'
   const turn = game?.fen.split(' ')[1] === 'w' ? 'white' : 'black'
-  const mine = room?.status === 'playing' && side === turn
+  const mine = !spectator && room?.status === 'playing' && side === turn
   const leaveLabel = room?.status === 'waiting' ? w.cancel : w.resign
-  const sans = useMemo(() => replay(game?.moves ?? []).sans, [game?.moves])
+  const { sans, fens } = useMemo(() => replay(game?.moves ?? []), [game?.moves])
+  const cursor = rewind ?? sans.length
+  const pick = (ply: number) => setRewind(ply >= sans.length ? null : ply)
+  const displayed = useMemo(() => game && rewind !== null
+    ? { ...game, fen: fens[cursor] ?? game.fen, moves: game.moves.slice(0, cursor) }
+    : game, [game, rewind, cursor, fens])
   useEffect(() => { setReceivedAt(Date.now()); setTick(Date.now()) }, [game?.serverNow, game?.revision])
   useEffect(() => {
     if (!game || game.room.status !== 'playing' || game.room.initialSeconds <= 0) return
@@ -295,9 +337,10 @@ function Match({ id, me, back, w }: { id: string; me?: string; back: () => void;
     <header className="chess-match-head">
       <div className="chess-toolbar">
         <Button variant="ghost" size="sm" icon="arrowLeft" onClick={back}>{w.back}</Button>
+        {room?.status === 'playing' && !room.botSide && <Button variant="ghost" size="sm" onClick={() => void share()}>{shared || w.shareWatch}</Button>}
         <AppearanceButton w={w} />
       </div>
-      <div className="chess-match-head__title"><h1 className="page__title">{w.title}</h1>{room && <span className="chess-chips">
+      <div className="chess-match-head__title"><h1 className="page__title">{spectator ? w.liveGames : w.title}</h1>{room && <span className="chess-chips">
         {room.botSide ? <><span className="chess-chip">{w.aiChip.replace('{{n}}', String(room.botLevel))}</span><span className="chess-chip">{w.aiUnrated}</span></> : <>
           <span className="chess-chip">{timeControlLabel(room.initialSeconds, room.incrementSeconds, w)}</span>
           <span className="chess-chip">{room.rated ? w.rated : w.casual}</span>
@@ -305,7 +348,7 @@ function Match({ id, me, back, w }: { id: string; me?: string; back: () => void;
       </span>}</div>
     </header>
     {!game && !error && <p role="status" className="muted">{w.loading}</p>}
-    {!!error && <p role="alert">{game ? w.reconnect : message(error)} <Button size="sm" onClick={refresh}>{w.retry}</Button></p>}
+    {!!error && <p role="alert">{game ? w.reconnect : unavailable ? w.watchExpired : message(error)} <Button size="sm" onClick={refresh}>{w.retry}</Button></p>}
     {action.isError && <p role="alert" className="field__error">{message(action.error)}</p>}
     {game && room && <div className="chess-match">
       <div className="chess-play-area">
@@ -313,32 +356,41 @@ function Match({ id, me, back, w }: { id: string; me?: string; back: () => void;
           clock={left(top)} active={turn === top && room.status === 'playing'} low={room.status === 'playing' && room.initialSeconds > 0 && left(top) < 30000}
           you={false} bot={room.botSide === top} timed={room.status !== 'waiting' && room.initialSeconds > 0} ariaLabel={top === 'white' ? w.whiteClock : w.blackClock} w={w} />
         <div className="chess-board-shell">
-          <Board game={game} side={side} enabled={mine && !action.isPending && !error}
+          <Board game={displayed ?? game} side={side} enabled={mine && !action.isPending && !error}
             onMove={move => action.mutateAsync(() => chess.play(id, game.revision, move))} w={w} />
         </div>
         <PlayerBar side={side} name={side === 'white' ? room.whiteName : room.blackName} rating={side === 'white' ? room.whiteRating : room.blackRating}
           clock={left(side)} active={turn === side && room.status === 'playing'} low={room.status === 'playing' && room.initialSeconds > 0 && left(side) < 30000}
-          you bot={room.botSide === side} timed={room.status !== 'waiting' && room.initialSeconds > 0} ariaLabel={side === 'white' ? w.whiteClock : w.blackClock} w={w} />
+          you={!spectator} bot={room.botSide === side} timed={room.status !== 'waiting' && room.initialSeconds > 0} ariaLabel={side === 'white' ? w.whiteClock : w.blackClock} w={w} />
       </div>
       <aside className="chess-sidebar">
         <div className="chess-info" role="status" aria-live="polite" data-result={!ongoing(room)}>
-          <strong>{room.status === 'playing' ? mine ? w.yourTurn : w.opponentTurn : status(room, w)}</strong>
-          {room.status === 'playing' && <span>{w[turn]} {w.turn}{game.inCheck && ` · ${w.check}`}</span>}
+          <strong>{room.status === 'playing' ? spectator ? rewind === null ? w.watching : w.history : mine ? w.yourTurn : w.opponentTurn : status(room, w)}</strong>
+          {room.status === 'playing' && <span>{spectator && <span className="chess-live">{w.live} · </span>}{w[turn]} {w.turn}{game.inCheck && ` · ${w.check}`}</span>}
           {room.status === 'waiting' && <span>{w.waitingHint}</span>}
+          {spectator && !ongoing(room) && <span>{w.watchWindow}</span>}
         </div>
-        {ongoing(room) && <div className="chess-actions">
+        {spectator && <div className="chess-actions">
+          <Button size="sm" onClick={() => setOrientation(side === 'white' ? 'black' : 'white')}>{w.analysisFlip}</Button>
+          {rewind !== null && <Button size="sm" variant="primary" onClick={() => setRewind(null)}>{ongoing(room) ? w.returnLive : w.lastMove} +{sans.length - cursor}</Button>}
+        </div>}
+        {!ongoing(room) && !!sans.length && <Button size="sm" variant="secondary" onClick={analyze}>{w.analysisTitle}</Button>}
+        {!spectator && ongoing(room) && <div className="chess-actions">
           {mine && game.canClaimDraw && <Button size="sm" disabled={action.isPending || !!error} onClick={() => action.mutate(() => chess.draw(id, game.revision))}>{w.claim}</Button>}
           <Button size="sm" variant="ghost" disabled={action.isPending || !!error} onClick={() => setConfirm(game.revision)}>{leaveLabel}</Button>
         </div>}
         <section className="chess-panel chess-record"><div className="chess-panel__head"><h2>{w.moves}</h2>{!!sans.length && <span className="chess-count">{Math.ceil(sans.length / 2)}</span>}</div>
-          {sans.length === 0 ? <p className="muted chess-empty">{w.noMoves}</p>
+          {spectator ? <>
+            <Transport cursor={cursor} total={sans.length} pick={pick} w={w} />
+            <MoveTimeline sans={sans} cursor={cursor} pick={pick} w={w} />
+          </> : sans.length === 0 ? <p className="muted chess-empty">{w.noMoves}</p>
             : <ol>{Array.from({ length: Math.ceil(sans.length / 2) }, (_, n) => {
               const i = n * 2
               return <li key={i}><small>{i / 2 + 1}.</small><span>{sans[i]}</span><span>{sans[i + 1] ?? '—'}</span></li>
             })}</ol>}
         </section>
       </aside>
-      <ConfirmDialog open={confirm === game.revision && ongoing(room)} title={leaveLabel} danger loading={action.isPending}
+      <ConfirmDialog open={!spectator && confirm === game.revision && ongoing(room)} title={leaveLabel} danger loading={action.isPending}
         body={room.status === 'waiting' ? w.cancelBody : w.resignBody}
         onClose={() => setConfirm(undefined)} onConfirm={() => action.mutate(() => chess.leave(id, game.revision))} />
     </div>}

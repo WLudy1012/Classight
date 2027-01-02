@@ -1,0 +1,43 @@
+.guess-admin-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.guess-model, .guess-banks { display: grid; gap: var(--panel-gap); font-size: var(--text-sm); min-width: 0; }
+.guess-model { max-width: 820px; }
+.guess-model fieldset {
+  padding: 0; margin: 0; border: 0; min-width: 0; display: grid; gap: var(--s-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+}
+.guess-model fieldset > :nth-child(n+3) { grid-column: 1/-1; }
+.guess-test { display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.guess-test .muted { font-size: var(--text-xs); }
+.guess-test [role=status] { color: var(--td-success-color); }
+.guess-banks .field, .guess-model .field, .guess-banks p, .guess-model p, .guess-banks h1, .guess-banks h2 { margin: 0; }
+.guess-model p, .guess-banks p { line-height: 1.7; overflow-wrap: anywhere; }
+.guess-banks { container: guess-banks / inline-size; }
+.guess-banks__grid { display: grid; grid-template-columns: minmax(220px, 28%) minmax(0, 1fr); gap: var(--panel-gap); align-items: start; }
+.guess-banks__grid aside, .guess-banks__grid form {
+  min-width: 0; display: grid; gap: var(--s-3); padding: var(--surface-inset);
+  border: 1px solid var(--line); border-radius: var(--surface-radius); background: var(--bg-950);
+}
+.guess-banks__grid form { gap: var(--s-4); }
+.guess-banks__grid form > p.muted { margin-block: calc(-1 * var(--s-2)); }
+.guess-banks__grid h2 { font-size: var(--text-lg); }
+.guess-banks__grid textarea.textarea { font: 0.92rem/1.85 ui-monospace, Consolas, monospace; tab-size: 4; }
+.guess-banks__grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 52dvh; overflow: auto; }
+.guess-banks__modes { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; background: var(--surface-subtle); border-radius: var(--r-md); }
+.guess-banks__modes button, .guess-banks__grid li button {
+  border: 0; border-radius: var(--r-sm); cursor: pointer; font: inherit; color: var(--fg-200); background: transparent;
+  padding: var(--s-2); min-height: 36px;
+}
+.guess-banks__modes button[aria-pressed=true] { background: var(--bg-950); color: var(--accent); box-shadow: var(--surface-shadow); font-weight: 600; }
+.guess-banks__grid li button { width: 100%; display: grid; text-align: left; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.guess-banks__grid li button strong { overflow-wrap: anywhere; font-weight: 600; }
+.guess-banks__grid li button small { color: var(--fg-300); }
+.guess-banks__grid li button svg { grid-column: 2; grid-row: 1/3; }
+.guess-banks__grid li button:hover, .guess-banks__grid li button[aria-current=true] { color: var(--accent); background: var(--td-brand-color-light); }
+.guess-banks__grid .switch, .guess-banks__grid .guess-admin-row > .muted { margin-left: auto; }
+.guess-banks__grid footer { padding-top: var(--s-3); border-top: 1px solid var(--line); justify-content: flex-end; }
+.guess-banks__grid footer button:first-child:not(:last-child) { color: var(--danger); margin-right: auto; }
+@container guess-banks (max-width: 700px) {
+  .guess-banks__grid { grid-template-columns: minmax(0,1fr); }
+  .guess-banks__grid ul { max-height: 155px; }
+  .guess-banks__grid :is(form,aside) { padding: var(--s-3); }
+}

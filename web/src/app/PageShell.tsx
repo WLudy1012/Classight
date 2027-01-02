@@ -29,6 +29,7 @@ export function PageShell({ children, back }: { children: ReactNode; back?: bool
           <span className="shell__brand-name">{name}</span>
         </Link>
         <nav className="shell__links" aria-label={i18n.language === 'en' ? 'Site navigation' : '站点导航'}>
+          {pathname !== '/about' && <LinkButton to="/about" variant="ghost" size="sm" icon="info" aria-label={t('about.title')} title={t('about.title')} className="shell__apps">{t('about.nav')}</LinkButton>}
           {pathname !== '/download' && <LinkButton to="/download" variant="ghost" size="sm" icon="download" aria-label={t('download.nav')} title={t('download.nav')} className="shell__apps">{t('download.nav')}</LinkButton>}
           {pathname !== '/class' && <LinkButton to="/class" variant="ghost" size="sm" icon="users" aria-label={t('info.title')} title={t('info.title')} className="shell__class">{t('info.title')}</LinkButton>}
           {status === 'authenticated' && <LinkButton to="/center" variant="ghost" size="sm" icon="grid" aria-label={t('center.title')} title={t('center.title')} className="shell__center">{t('center.title')}</LinkButton>}

@@ -48,7 +48,7 @@ function Replay({ detail, w }: { detail: ImportedGameDetail; w: Words }) {
   </div>
 }
 
-export function ImportPanel({ me, w }: { me?: string; w: Words }) {
+export function ImportPanel({ me, w, onAnalyze }: { me?: string; w: Words; onAnalyze?: (id: string) => void }) {
   const qc = useQueryClient()
   const [source, setSource] = useState<Source>('chesscom')
   const [username, setUsername] = useState('')
@@ -118,6 +118,7 @@ export function ImportPanel({ me, w }: { me?: string; w: Words }) {
             </span>
           </span>
           <span className="row-actions">
+            {onAnalyze && <Button size="sm" variant="ghost" onClick={() => onAnalyze(game.id)}>{w.analysisTitle}</Button>}
             <Button size="sm" variant="secondary" onClick={() => setViewing(game.id)}>{w.replay}</Button>
             <Button size="sm" variant="ghost" icon="trash" iconOnly aria-label={w.deleteImport} onClick={() => setDeleting(game.id)} />
           </span>

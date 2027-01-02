@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
     apply: 'build',
     generateBundle(_, bundle) {
       if (loadEnv(mode, process.cwd(), 'VITE_').VITE_API_MODE !== 'http') return
-      const business = /\/src\/(?:plugin-entries\/|features\/(?:queue|blog|chat|chess|announcements|member-identity|timetable)\/|features\/auth\/CaptchaWidget\.tsx|features\/admin\/plugin-config\/captcha\.tsx|shared\/api\/mock\/transport\.ts)/
+      const business = /\/src\/(?:plugin-entries\/|features\/(?:queue|blog|chat|chess|guess|announcements|member-identity|timetable)\/|features\/auth\/CaptchaWidget\.tsx|features\/admin\/plugin-config\/captcha\.tsx|shared\/api\/mock\/transport\.ts)/
       for (const output of Object.values(bundle)) {
         if (output.type !== 'chunk') continue
         const included = Object.keys(output.modules).find(id => business.test(id.replaceAll('\\', '/')))

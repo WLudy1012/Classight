@@ -74,6 +74,7 @@ if (standalone)
 if (embeddedSettings is not null) builder.Configuration.Sources.Insert(0, new JsonStreamConfigurationSource { Stream = embeddedSettings });
 if (standalone) builder.Configuration.AddJsonFile(Path.Combine(configDirectory, "appsettings.json"), optional: false);
 if (!builder.Environment.IsEnvironment("Testing")) builder.Configuration.AddJsonFile(standalone ? Path.Combine(configDirectory, "appsettings.Local.json") : "appsettings.Local.json", optional: true);
+if (standalone) builder.Configuration.AddJsonFile(Path.Combine(configDirectory, "contributors.json"), optional: true, reloadOnChange: true);
 builder.Configuration.AddEnvironmentVariables();
 builder.Configuration["System:Version"] = ReleaseVersion.Current;
 if (standalone)

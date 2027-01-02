@@ -105,7 +105,8 @@
 .home__archive-link:hover { color: var(--accent); }
 .home__br { position: absolute; z-index: 40; animation: chrome-in 480ms var(--ease-out) 240ms both; }
 @media (max-width: 520px) {
-  .home__archive-link { display: none; }
+  .home__archive-link:not(.home__about) { display: none; }
+  .home__about { display: inline-flex; align-items: center; min-height: 36px; margin-inline-end: 0; }
   .home__masthead nav { gap: var(--s-1); }
   .home__brand { gap: var(--s-2); font-size: 1rem; }
   .home__masthead { gap: var(--s-2); }

@@ -8,6 +8,7 @@
   <Project Path="backend/src/Classight.Class/Classight.Class.csproj" />
   <Project Path="backend/src/Classight.Content/Classight.Content.csproj" />
   <Project Path="backend/src/Classight.Contracts/Classight.Contracts.csproj" />
+  <Project Path="backend/src/Classight.Guess/Classight.Guess.csproj" />
   <Project Path="backend/src/Classight.Identity/Classight.Identity.csproj" />
   <Project Path="backend/src/Classight.MemberIdentity/Classight.MemberIdentity.csproj" />
   <Project Path="backend/src/Classight.Platform/Classight.Platform.csproj" />
