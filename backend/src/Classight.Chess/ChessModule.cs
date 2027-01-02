@@ -51,7 +51,8 @@ public sealed class ChessModule : IPluginModule
         routes.MapPost("/analysis", async ([FromBody] AnalysisRequest input, [FromServices] ChessAnalysis analysis,
             [FromServices] ICurrentUser current, [FromServices] IRateLimitStore limits, CancellationToken ct) =>
         {
-            if (!await limits.Take("chess.analysis:" + (current.Id ?? Guid.Empty), 90, TimeSpan.FromMinutes(1), ct))
+            // Full-game analysis walks every ply; leave enough headroom for a complete long game.
+            if (!await limits.Take("chess.analysis:" + (current.Id ?? Guid.Empty), 240, TimeSpan.FromMinutes(1), ct))
                 throw new ApiException(429, "rate.limited", "分析请求过于频繁，请稍后重试");
             return await analysis.Analyze(input, ct);
         });

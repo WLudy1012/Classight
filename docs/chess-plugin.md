@@ -80,7 +80,7 @@
 
 ### 安装 Stockfish 19
 
-分析功能、第 9 级 AI 与反作弊复核都使用 `Chess:StockfishPath`。生产环境安装 Stockfish 19 到 `/opt/classight/engines/stockfish` 并把配置指向它（也可放到 `/usr/games/stockfish`）。官方 Stockfish 19（`sf_19`）不提供预构建校验文件，生产以上线时记录的二进制 SHA-256 为准。通用 x86-64 二进制可从官方 Release 的 `stockfish-linux-x86-64-universal.tar.gz` 解压；带 AVX2 的服务器也可从 `sf_19` 源码（`make net` 下载对应 NNUE 后 `make -j2 build ARCH=x86-64-avx2`）编译。确认 `stockfish` 以 `uci` 输出 `id name Stockfish 19` 且 `Skill Level` 为 0–20。
+分析功能、第 9 级 AI 与反作弊复核都使用 `Chess:StockfishPath`。生产环境安装 Stockfish 19 到 `/opt/classight/engines/stockfish` 并把配置指向它（也可放到 `/usr/games/stockfish`）。官方 Stockfish 19（`sf_19`）不提供预构建校验文件；生产当前使用的 AVX2 自编译二进制 SHA-256 为 `2105944a67f2e77305d43aa7b337a5a7707a9323f36968817a60a385e8a10cdd`（`id name Stockfish 19`，Skill Level 0–20，内置 NNUE）。通用 x86-64 二进制可从官方 Release 的 `stockfish-linux-x86-64-universal.tar.gz` 解压；带 AVX2 的服务器也可从 `sf_19` 源码（`make net` 下载对应 NNUE 后 `make -j2 build ARCH=x86-64-avx2`）编译。确认 `stockfish` 以 `uci` 输出 `id name Stockfish 19` 且 `Skill Level` 为 0–20。
 
 ## 反作弊评估
 
@@ -94,7 +94,7 @@
 - 棋局页新增「分析」页签：可在棋盘上自由走子、撤销/重做、翻转、载入起始局面、自己的对局、导入的对局或直接粘贴 FEN；棋盘右侧显示白方视角评估条、Stockfish 19 多路候选主变（默认 3 路）、最佳着法箭头、搜索深度/节点/用时。
 - 点击候选主变可直接走其第一着；可用深度 12/14/16 与候选路数 1–4 切换；评估从白方视角返回（`cpWhite` / `mateWhite`，单位兵）。
 - 「分析整局」会按顺序分析每一手后的局面（深度 12、2 路，服务端串行），生成白方视角评估曲线、每步质量标记（最佳/优秀/良好/不精确/失误/重大失误，按胜率损失 10%/20%/30% 阈值）与点击跳转；分析仅供复盘参考，不等同于反作弊结论。
-- 接口：`POST /api/v1/plugins/chess/api/analysis`，body `{fen, depth? (8–18，默认 14), multiPv? (1–5，默认 3)}`；需要 `chess.play`，每用户每分钟最多 90 次，原生分析请求串行执行；每请求 `go depth D movetime 3000` 且总超时 10 秒，超时/失败返回 `chess.engine_timeout` / `chess.engine_failed` / `chess.engine_missing`。将杀/逼和终局直接返回 `terminal` 与空候选，不启动引擎。
+- 接口：`POST /api/v1/plugins/chess/api/analysis`，body `{fen, depth? (8–18，默认 14), multiPv? (1–5，默认 3)}`；需要 `chess.play`，每用户每分钟最多 240 次（覆盖长对局逐半步整局分析），原生分析请求串行执行；每请求 `go depth D movetime 3000` 且总超时 10 秒，超时/失败返回 `chess.engine_timeout` / `chess.engine_failed` / `chess.engine_missing`。将杀/逼和终局直接返回 `terminal` 与空候选，不启动引擎。
 - 单次分析不落库；整局分析由前端逐局面请求，因此不会占用服务端长任务。引擎与 CPU 资源有限时分析会排队，长时间占用可能影响人机对弈，请按使用量调整限流。
 
 ## 外部对局导入
